@@ -1,8 +1,6 @@
 services:
   - type: web
     name: muzo-bitchord-addon
-    runtime: node
+    runtime: docker
     plan: free
-    buildCommand: "true"
-    startCommand: node server.mjs
     healthCheckPath: /health

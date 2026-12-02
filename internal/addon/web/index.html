@@ -1,0 +1,297 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="color-scheme" content="dark">
+<title>Muzo Data addon for BitChord</title>
+<style>
+  :root {
+    --void: #05070d;
+    --panel: rgba(12, 18, 32, 0.72);
+    --panel-solid: #0b1120;
+    --sunken: #03050a;
+    --grid: rgba(80, 200, 255, 0.06);
+    --line: rgba(120, 190, 255, 0.18);
+    --line-strong: rgba(120, 200, 255, 0.42);
+    --text: #e8f1ff;
+    --text-muted: #9fb0cc;
+    --cyan: #5ee7ff;
+    --violet: #a98bff;
+    --on-accent: #021018;
+    --ok: #6dffb5;
+    --bad: #ff8fa3;
+    --glow: 0 0 0 1px rgba(94, 231, 255, 0.35), 0 0 24px rgba(94, 231, 255, 0.18);
+    --sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    --mono: ui-monospace, "JetBrains Mono", "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
+    --step--1: 0.75rem; --step-0: 0.875rem; --step-1: 1rem; --step-2: 1.125rem;
+    --step-4: clamp(2rem, 1.4rem + 2.6vw, 3.25rem);
+    --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 24px; --s6: 32px; --s7: 48px; --s8: 72px;
+    --r-sm: 4px; --r-md: 8px; --r-lg: 14px;
+    --cx-ease: cubic-bezier(.2,.7,.2,1); --cx-duration-fast: 160ms; --cx-duration-slow: 420ms;
+  }
+  * { box-sizing: border-box; }
+  html { background: var(--void); }
+  body {
+    margin: 0; min-height: 100vh; font: var(--step-1)/1.6 var(--sans); color: var(--text);
+    background:
+      radial-gradient(900px 520px at 85% -10%, rgba(169, 139, 255, 0.16), transparent 60%),
+      radial-gradient(800px 600px at -10% 20%, rgba(94, 231, 255, 0.12), transparent 60%),
+      linear-gradient(var(--grid) 1px, transparent 1px) 0 0 / 40px 40px,
+      linear-gradient(90deg, var(--grid) 1px, transparent 1px) 0 0 / 40px 40px,
+      var(--void);
+    overflow-x: hidden;
+  }
+  /* single continuous animation: a slow scan line */
+  body::after {
+    content: ""; position: fixed; inset: 0 0 auto; height: 160px; pointer-events: none;
+    background: linear-gradient(180deg, transparent, rgba(94, 231, 255, 0.05), transparent);
+    animation: scan 9s linear infinite;
+  }
+  @keyframes scan { from { transform: translateY(-160px); } to { transform: translateY(100vh); } }
+  a { color: var(--cyan); text-underline-offset: 3px; }
+  a:hover { color: #9ff1ff; }
+  :focus-visible { outline: 2px solid var(--cyan); outline-offset: 3px; }
+  .wrap { max-width: 760px; margin: 0 auto; padding-inline: var(--s4); position: relative; z-index: 1; }
+  @media (min-width: 640px) { .wrap { padding-inline: var(--s5); } }
+
+  .hud { display: flex; justify-content: space-between; align-items: center; gap: var(--s3); padding-block: var(--s5); font: var(--step--1)/1 var(--mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--text-muted); }
+  .brand { display: flex; align-items: center; gap: var(--s2); color: var(--text); }
+  .live { display: inline-flex; align-items: center; gap: var(--s2); }
+  .live::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--ok); box-shadow: 0 0 10px var(--ok); }
+
+  header { padding-block: var(--s7) var(--s6); }
+  .eyebrow { font: 600 var(--step--1)/1 var(--mono); letter-spacing: 0.22em; text-transform: uppercase; color: var(--cyan); margin: 0 0 var(--s4); }
+  h1 { font-size: var(--step-4); line-height: 1.05; letter-spacing: -0.03em; margin: 0 0 var(--s4); font-weight: 700; text-wrap: balance; }
+  h1 .glow { color: var(--cyan); text-shadow: 0 0 28px rgba(94, 231, 255, 0.35); }
+  .lede { color: var(--text-muted); margin: 0; max-width: 60ch; text-wrap: pretty; font-size: var(--step-2); }
+  .specs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s2); list-style: none; padding: 0; margin: var(--s6) 0 0; }
+  .specs li { border: 1px solid var(--line); border-radius: var(--r-md); background: var(--panel-solid); padding: var(--s3); }
+  .specs b { display: block; font: 700 var(--step-2)/1.2 var(--mono); color: var(--text); }
+  .specs span { font: var(--step--1)/1.3 var(--mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-muted); }
+  @media (max-width: 479px) { .specs { grid-template-columns: 1fr; } }
+
+  main { padding-bottom: var(--s7); }
+  .steps { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s4); }
+  .step {
+    position: relative; border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--panel);
+    backdrop-filter: blur(8px); padding: var(--s5); display: grid; grid-template-columns: 40px minmax(0, 1fr); column-gap: var(--s4);
+    transition: border-color var(--cx-duration-fast) var(--cx-ease), box-shadow var(--cx-duration-slow) var(--cx-ease);
+  }
+  .step::before, .step::after { content: ""; position: absolute; width: 14px; height: 14px; border-color: var(--line-strong); border-style: solid; pointer-events: none; }
+  .step::before { top: -1px; left: -1px; border-width: 2px 0 0 2px; border-top-left-radius: var(--r-lg); }
+  .step::after { bottom: -1px; right: -1px; border-width: 0 2px 2px 0; border-bottom-right-radius: var(--r-lg); }
+  @media (max-width: 479px) { .step { grid-template-columns: minmax(0, 1fr); row-gap: var(--s3); padding: var(--s4); } .actions button { white-space: normal; text-align: left; } }
+  .step.live { border-color: var(--line-strong); box-shadow: var(--glow); }
+  .step.live::before, .step.live::after { border-color: var(--cyan); }
+  .step.done::before, .step.done::after { border-color: var(--ok); }
+  .num { width: 40px; height: 40px; border-radius: var(--r-md); display: grid; place-items: center; font: 700 var(--step-0)/1 var(--mono); border: 1px solid var(--line-strong); color: var(--text-muted); background: var(--sunken); transition: color var(--cx-duration-fast) var(--cx-ease), border-color var(--cx-duration-fast) var(--cx-ease); }
+  .step.live .num { color: var(--cyan); border-color: var(--cyan); }
+  .step.done .num { color: var(--ok); border-color: var(--ok); }
+  .tag { font: 600 var(--step--1)/1 var(--mono); letter-spacing: 0.16em; text-transform: uppercase; color: var(--text-muted); margin: 2px 0 var(--s2); }
+  h2 { font-size: var(--step-2); line-height: 1.3; margin: 0 0 var(--s3); font-weight: 650; }
+  .hint { color: var(--text-muted); margin: var(--s3) 0 0; max-width: 62ch; font-size: var(--step-1); text-wrap: pretty; }
+
+  .field { display: flex; border: 1px solid var(--line-strong); border-radius: var(--r-md); background: var(--sunken); transition: border-color var(--cx-duration-fast) var(--cx-ease), box-shadow var(--cx-duration-fast) var(--cx-ease); }
+  .field:focus-within { border-color: var(--cyan); box-shadow: var(--glow); }
+  .field.invalid { border-color: var(--bad); }
+  .prompt { flex: none; display: grid; place-items: center; padding-left: var(--s3); font: 700 var(--step-1)/1 var(--mono); color: var(--cyan); }
+  .field input { flex: 1; min-width: 0; font: var(--step-1)/1.4 var(--mono); color: var(--text); background: transparent; border: 0; padding: var(--s3); min-height: 48px; }
+  .field input::placeholder { color: #7d8aa3; }
+  .field input:focus-visible { outline: none; }
+  .field:has(input:focus-visible) { outline: 2px solid var(--cyan); outline-offset: 3px; }
+  .reveal { flex: none; min-width: 68px; min-height: 48px; border: 0; border-left: 1px solid var(--line); background: transparent; color: var(--text-muted); font: 600 var(--step--1)/1 var(--mono); letter-spacing: 0.12em; text-transform: uppercase; cursor: pointer; border-radius: 0 var(--r-md) var(--r-md) 0; }
+  .reveal:hover { color: var(--text); }
+  #key-msg { font: var(--step-0)/1.4 var(--mono); margin: var(--s2) 0 0; color: var(--ok); }
+  #key-msg:empty, #status:empty { display: none; }
+  #key-msg.bad { color: var(--bad); }
+
+  .url { display: grid; grid-template-columns: 1fr auto; border: 1px solid var(--line-strong); border-radius: var(--r-md); background: var(--sunken); overflow: hidden; }
+  .url output { font: var(--step-0)/1.5 var(--mono); padding: var(--s3); word-break: break-all; color: var(--cyan); min-height: 48px; }
+  .url output.empty { color: var(--text-muted); }
+  @media (max-width: 479px) { .url { grid-template-columns: 1fr; } }
+
+  button { font: 700 var(--step-0)/1 var(--mono); letter-spacing: 0.1em; text-transform: uppercase; min-height: 44px; padding: 0 var(--s4); border-radius: var(--r-sm); cursor: pointer; transition: background-color var(--cx-duration-fast) var(--cx-ease), color var(--cx-duration-fast) var(--cx-ease), box-shadow var(--cx-duration-fast) var(--cx-ease); }
+  .primary { background: linear-gradient(90deg, var(--cyan), #8fd9ff); color: var(--on-accent); border: 0; border-radius: 0; min-width: 132px; }
+  .primary:hover { box-shadow: 0 0 22px rgba(94, 231, 255, 0.45); }
+  .primary:disabled { background: #1a2436; color: var(--text-muted); cursor: not-allowed; box-shadow: none; }
+  .secondary { background: transparent; color: var(--text); border: 1px solid var(--line-strong); }
+  .secondary:hover { border-color: var(--cyan); color: var(--cyan); }
+  .secondary[aria-busy="true"] { color: var(--text-muted); }
+  .actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s3); margin-top: var(--s3); }
+
+  #status { margin: var(--s3) 0 0; font: var(--step-0)/1.5 var(--mono); }
+  #status.ok { color: var(--ok); } #status.bad { color: var(--bad); }
+  .meter { margin-top: var(--s3); max-width: 420px; }
+  .meter[hidden] { display: none; }
+  .meter-bar { height: 8px; border-radius: 2px; background: #121a2b; border: 1px solid var(--line); overflow: hidden; }
+  .meter-fill { height: 100%; width: 0; background: linear-gradient(90deg, var(--ok), var(--cyan)); box-shadow: 0 0 12px rgba(109, 255, 181, 0.5); transition: width var(--cx-duration-slow) var(--cx-ease); }
+  .meter-fill.low { background: var(--bad); box-shadow: 0 0 12px rgba(255, 143, 163, 0.5); }
+  .meter-text { display: flex; justify-content: space-between; font: var(--step--1)/1.4 var(--mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-muted); margin-top: var(--s2); font-variant-numeric: tabular-nums; }
+
+  .install { margin: 0; padding: 0; list-style: none; counter-reset: i; color: var(--text-muted); }
+  .install li { counter-increment: i; display: grid; grid-template-columns: 32px 1fr; margin-bottom: var(--s2); }
+  .install li::before { content: "0" counter(i); font: 700 var(--step-0)/1.6 var(--mono); color: var(--violet); }
+  .install strong { color: var(--text); font-weight: 600; }
+
+  footer { border-top: 1px solid var(--line); padding-block: var(--s5) var(--s6); color: var(--text-muted); font-size: var(--step-0); }
+  footer p { margin: 0 0 var(--s2); max-width: 64ch; }
+  .mono { font-family: var(--mono); font-size: var(--step--1); letter-spacing: 0.12em; text-transform: uppercase; }
+
+  @media (prefers-reduced-motion: reduce) {
+    body::after { animation: none; opacity: 0; }
+    *, *::before, *::after { transition-duration: 1ms !important; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap hud" aria-hidden="true">
+  <span class="brand">
+    <svg width="20" height="20" viewBox="0 0 18 18"><path d="M2 9h2M6 5v8M9 2v14M12 6v6M15 8v2" stroke="#5ee7ff" stroke-width="2" stroke-linecap="round" fill="none"/></svg>
+    Muzo // BitChord
+  </span>
+  <span class="live">Uplink online</span>
+</div>
+
+<header class="wrap">
+  <p class="eyebrow">BitChord addon · v1.0</p>
+  <h1>Muzo Data addon <span class="glow">for BitChord</span></h1>
+  <p class="lede">Search and play lossless FLAC and AAC from <a href="https://data.kouzu.in" rel="noreferrer">Muzo Data</a> inside BitChord, with your own API key. Searches use your own quota (0.25 credit each); playback streams straight from the Muzo CDN and costs nothing.</p>
+  <ul class="specs" aria-label="What you get">
+    <li><b>24-bit</b><span>FLAC lossless</span></li>
+    <li><b>256 kbps</b><span>AAC high</span></li>
+    <li><b>BYOK</b><span>Your own key</span></li>
+  </ul>
+</header>
+
+<main class="wrap">
+  <ol class="steps">
+    <li class="step live" id="s1">
+      <span class="num" aria-hidden="true">01</span>
+      <div>
+        <p class="tag">Authenticate</p>
+        <h2><label for="key">Paste your Muzo Data API key</label></h2>
+        <div class="field" id="field">
+          <span class="prompt" aria-hidden="true">&gt;</span>
+          <input id="key" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="muzo_live_…" aria-describedby="key-msg key-help">
+          <button class="reveal" id="reveal" type="button" aria-controls="key" aria-pressed="false">Show</button>
+        </div>
+        <p id="key-msg" aria-live="polite"></p>
+        <div class="actions">
+          <button class="secondary" id="check" type="button">Check key and quota</button>
+        </div>
+        <p id="status" role="status" aria-live="polite"></p>
+        <div class="meter" id="meter" hidden>
+          <div class="meter-bar"><div class="meter-fill" id="meter-fill"></div></div>
+          <div class="meter-text"><span id="meter-left"></span><span id="meter-tier"></span></div>
+        </div>
+        <p class="hint" id="key-help">No key yet? Create one free in the <a href="https://data.kouzu.in/console" rel="noreferrer">Muzo Data console</a>. Your key is not saved anywhere, on this page or on the server.</p>
+      </div>
+    </li>
+
+    <li class="step" id="s2">
+      <span class="num" aria-hidden="true">02</span>
+      <div>
+        <p class="tag">Transmit</p>
+        <h2 id="url-label">Copy your addon URL</h2>
+        <div class="url">
+          <output id="out" class="empty" for="key" aria-labelledby="url-label">Appears here once your key is in.</output>
+          <button class="primary" id="copy" type="button" disabled>Copy URL</button>
+        </div>
+        <p class="hint">It contains your key, so keep it private. If it leaks, roll the key in the Muzo console and copy a new URL.</p>
+      </div>
+    </li>
+
+    <li class="step" id="s3">
+      <span class="num" aria-hidden="true">03</span>
+      <div>
+        <p class="tag">Dock</p>
+        <h2>Add it in BitChord</h2>
+        <ol class="install">
+          <li><span>Open <strong>Settings → Sources → Add an addon</strong>.</span></li>
+          <li><span>Paste the URL and save. BitChord checks the addon.</span></li>
+          <li><span>Under the addon's name, pick <strong>Lossless</strong> (FLAC) or <strong>High</strong> (AAC).</span></li>
+        </ol>
+      </div>
+    </li>
+  </ol>
+</main>
+
+<footer class="wrap">
+  <p>Audio plays directly from the Muzo Data CDN; this addon only finds the track and hands BitChord its link.</p>
+  <p class="mono">Not affiliated with BitChord or Muzo Data.</p>
+</footer>
+
+<script>
+  const $ = (id) => document.getElementById(id);
+  const keyEl = $("key"), field = $("field"), msg = $("key-msg"), out = $("out"), copyBtn = $("copy");
+  const status = $("status"), checkBtn = $("check"), meter = $("meter");
+  const valid = (k) => /^muzo_[A-Za-z0-9_]{8,200}$/.test(k);
+  const addonUrl = (k) => location.origin + "/" + k + "/manifest.json";
+  const say = (text, cls) => { status.textContent = text; status.className = cls || ""; };
+
+  function render() {
+    const k = keyEl.value.trim();
+    const ok = valid(k);
+    field.classList.toggle("invalid", !!k && !ok);
+    keyEl.setAttribute("aria-invalid", String(!!k && !ok));
+    msg.className = k && !ok ? "bad" : "";
+    msg.textContent = !k ? "" : ok ? "Key signature recognised." : "That doesn't look like a Muzo key. It starts with muzo_live_.";
+    out.textContent = ok ? addonUrl(k) : "Appears here once your key is in.";
+    out.classList.toggle("empty", !ok);
+    copyBtn.disabled = !ok;
+    $("s1").className = "step " + (ok ? "done" : "live");
+    $("s2").className = "step" + (ok ? " live" : "");
+  }
+
+  keyEl.addEventListener("input", () => { say(""); meter.hidden = true; copyBtn.textContent = "Copy URL"; render(); });
+  $("reveal").addEventListener("click", (e) => {
+    const show = keyEl.type === "password";
+    keyEl.type = show ? "text" : "password";
+    e.currentTarget.textContent = show ? "Hide" : "Show";
+    e.currentTarget.setAttribute("aria-pressed", String(show));
+  });
+
+  copyBtn.addEventListener("click", async () => {
+    try {
+      await navigator.clipboard.writeText(out.textContent);
+      copyBtn.textContent = "Copied";
+      $("s2").className = "step done"; $("s3").className = "step live";
+    } catch {
+      const r = document.createRange(); r.selectNodeContents(out);
+      const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r);
+      say("Couldn't copy automatically. The URL is selected: press Ctrl+C or ⌘C.", "bad");
+    }
+  });
+
+  checkBtn.addEventListener("click", async () => {
+    const k = keyEl.value.trim();
+    if (!valid(k)) { say("Paste a valid key first.", "bad"); keyEl.focus(); return; }
+    checkBtn.setAttribute("aria-busy", "true"); checkBtn.textContent = "Scanning…";
+    say(""); meter.hidden = true;
+    try {
+      const r = await fetch("/" + k + "/usage", { cache: "no-store", referrerPolicy: "no-referrer" });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) { say(d.error || ("Muzo Data answered " + r.status + "."), "bad"); return; }
+      const rem = d.remainingToday, lim = d.dailyLimit;
+      if (rem != null && lim) {
+        const left = Math.max(0, Number(rem));
+        $("meter-fill").style.width = Math.min(100, (left / lim) * 100) + "%";
+        $("meter-fill").classList.toggle("low", left / lim < 0.1);
+        $("meter-left").textContent = left + " / " + lim + " left today";
+        $("meter-tier").textContent = d.tier || "";
+        meter.hidden = false;
+        say(left > 0 ? "Key works." : "Key works, but today's search quota is used up. It resets at 00:00 UTC; playback keeps working.", left > 0 ? "ok" : "bad");
+      } else {
+        say("Key works.", "ok");
+      }
+    } catch {
+      say("Couldn't reach the addon server. Try again.", "bad");
+    } finally {
+      checkBtn.removeAttribute("aria-busy"); checkBtn.textContent = "Check key and quota";
+    }
+  });
+</script>
+</body>
+</html>
