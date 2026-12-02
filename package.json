@@ -1,15 +1,12 @@
 {
   "name": "muzo-bitchord-addon",
   "version": "1.0.0",
-  "description": "BitChord addon that streams from Muzo Data (data.kouzu.in) with each listener's own API key",
-  "type": "module",
+  "description": "BitChord addon that streams from Muzo Data (data.kouzu.in) with each listener's own API key. Backend is Go; these scripts just wrap the Go toolchain.",
   "private": true,
-  "engines": { "node": ">=20" },
   "scripts": {
-    "start": "node server.mjs",
-    "dev": "node --watch server.mjs",
-    "test": "node --test test/",
-    "check": "node --check server.mjs && node --check src/addon.mjs && node --check src/worker.mjs && node --test test/",
-    "deploy": "npx wrangler deploy"
+    "start": "go run ./cmd/addon",
+    "build": "go build -o bin/addon ./cmd/addon",
+    "test": "go test ./...",
+    "check": "test -z \"$(gofmt -l .)\" && go vet ./... && go test ./..."
   }
 }

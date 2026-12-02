@@ -1,21 +1,17 @@
-# Muzo Data addon for BitChord: small, dependency-free Node image.
+# Muzo Data addon for BitChord: static Go binary on a distroless image.
 #   docker build -t muzo-bitchord-addon .
 #   docker run -d -p 8787:8787 muzo-bitchord-addon
-FROM node:20-alpine
+FROM golang:1.23-alpine AS build
+WORKDIR /src
+COPY go.mod ./
+COPY cmd ./cmd
+COPY internal ./internal
+RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/addon ./cmd/addon
 
-ENV NODE_ENV=production \
-    PORT=8787
-
-WORKDIR /app
-
-# No npm install needed: the addon has zero dependencies.
-COPY --chown=node:node package.json server.mjs ./
-COPY --chown=node:node src ./src
-
-USER node
+FROM gcr.io/distroless/static-debian12:nonroot
+ENV PORT=8787
+COPY --from=build /out/addon /addon
+USER nonroot:nonroot
 EXPOSE 8787
-
-HEALTHCHECK --interval=30s --timeout=5s --start-period=5s --retries=3 \
-  CMD node -e "fetch('http://127.0.0.1:'+(process.env.PORT||8787)+'/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
-
-CMD ["node", "server.mjs"]
+HEALTHCHECK --interval=30s --timeout=5s --start-period=5s --retries=3 CMD ["/addon", "-healthcheck"]
+ENTRYPOINT ["/addon"]
