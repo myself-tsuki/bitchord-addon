@@ -6,7 +6,7 @@
   "scripts": {
     "start": "go run ./cmd/addon",
     "build": "go build -o bin/addon ./cmd/addon",
-    "test": "go test ./...",
-    "check": "test -z \"$(gofmt -l .)\" && go vet ./... && go test ./..."
+    "test": "sh scripts/check.sh test",
+    "check": "sh scripts/check.sh check"
   }
 }
