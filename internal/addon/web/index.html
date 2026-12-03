@@ -4,248 +4,230 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer">
-<meta name="color-scheme" content="dark">
+<meta name="color-scheme" content="light">
+<meta name="theme-color" content="#ffe1e7">
 <title>Muzo Data addon for BitChord</title>
 <style>
   :root {
-    --void: #05070d;
-    --panel: rgba(12, 18, 32, 0.72);
-    --panel-solid: #0b1120;
-    --sunken: #03050a;
-    --grid: rgba(80, 200, 255, 0.06);
-    --line: rgba(120, 190, 255, 0.18);
-    --line-strong: rgba(120, 200, 255, 0.42);
-    --text: #e8f1ff;
-    --text-muted: #9fb0cc;
-    --cyan: #5ee7ff;
-    --violet: #a98bff;
-    --on-accent: #021018;
-    --ok: #6dffb5;
-    --bad: #ff8fa3;
-    --glow: 0 0 0 1px rgba(94, 231, 255, 0.35), 0 0 24px rgba(94, 231, 255, 0.18);
-    --sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-    --mono: ui-monospace, "JetBrains Mono", "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
-    --step--1: 0.75rem; --step-0: 0.875rem; --step-1: 1rem; --step-2: 1.125rem;
-    --step-4: clamp(2rem, 1.4rem + 2.6vw, 3.25rem);
-    --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 24px; --s6: 32px; --s7: 48px; --s8: 72px;
-    --r-sm: 4px; --r-md: 8px; --r-lg: 14px;
-    --cx-ease: cubic-bezier(.2,.7,.2,1); --cx-duration-fast: 160ms; --cx-duration-slow: 420ms;
+    --ground: #ffe1e7; --mark: #fa2d48; --paper: #ffffff; --ink: #1d0a10; --muted: #5c3a43;
+    --accent: #d1123a; --on-accent: #ffffff; --danger: #b00020; --ok: #0d6b3a; --focus: #1d0a10;
+    --display: "Helvetica Neue", "Roboto Condensed", "Arial Black", "Arial Narrow", Inter, "Liberation Sans", Arial, sans-serif;
+    --text: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", system-ui, sans-serif;
+    --mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
+    --t-xs: 12px; --t-sm: 14px; --t-base: 16px; --t-md: 18px; --t-lg: 22px; --t-xl: clamp(28px, 2vw + 20px, 40px);
+    --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 24px; --s6: 32px; --s7: 48px; --s8: 64px;
+    --border: 3px solid var(--ink);
+    --cx-ease: cubic-bezier(0.23, 1, 0.32, 1); --cx-duration-fast: 160ms; --cx-duration-slow: 250ms;
   }
-  * { box-sizing: border-box; }
-  html { background: var(--void); }
-  body {
-    margin: 0; min-height: 100vh; font: var(--step-1)/1.6 var(--sans); color: var(--text);
-    background:
-      radial-gradient(900px 520px at 85% -10%, rgba(169, 139, 255, 0.16), transparent 60%),
-      radial-gradient(800px 600px at -10% 20%, rgba(94, 231, 255, 0.12), transparent 60%),
-      linear-gradient(var(--grid) 1px, transparent 1px) 0 0 / 40px 40px,
-      linear-gradient(90deg, var(--grid) 1px, transparent 1px) 0 0 / 40px 40px,
-      var(--void);
-    overflow-x: hidden;
-  }
-  /* single continuous animation: a slow scan line */
-  body::after {
-    content: ""; position: fixed; inset: 0 0 auto; height: 160px; pointer-events: none;
-    background: linear-gradient(180deg, transparent, rgba(94, 231, 255, 0.05), transparent);
-    animation: scan 9s linear infinite;
-  }
-  @keyframes scan { from { transform: translateY(-160px); } to { transform: translateY(100vh); } }
-  a { color: var(--cyan); text-underline-offset: 3px; }
-  a:hover { color: #9ff1ff; }
-  :focus-visible { outline: 2px solid var(--cyan); outline-offset: 3px; }
-  .wrap { max-width: 760px; margin: 0 auto; padding-inline: var(--s4); position: relative; z-index: 1; }
-  @media (min-width: 640px) { .wrap { padding-inline: var(--s5); } }
+  *, *::before, *::after { box-sizing: border-box; }
+  html { background: var(--ground); }
+  body { margin: 0; color: var(--ink); font: var(--t-base)/1.55 var(--text); -webkit-font-smoothing: antialiased; overflow-x: hidden; }
+  ::selection { background: var(--accent); color: var(--on-accent); }
+  a { color: inherit; text-decoration-thickness: 2px; text-underline-offset: 3px; }
+  a:hover { text-decoration-thickness: 3px; }
+  :focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
 
-  .hud { display: flex; justify-content: space-between; align-items: center; gap: var(--s3); padding-block: var(--s5); font: var(--step--1)/1 var(--mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--text-muted); }
-  .brand { display: flex; align-items: center; gap: var(--s2); color: var(--text); }
-  .live { display: inline-flex; align-items: center; gap: var(--s2); }
-  .live::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--ok); box-shadow: 0 0 10px var(--ok); }
+  .sign { position: relative; isolation: isolate; overflow: hidden; min-height: 100svh; display: grid; place-items: center; padding: var(--s8) var(--s4); }
+  .mark { position: absolute; inset: 0; z-index: 0; pointer-events: none; }
+  .mark svg { display: block; width: 100%; height: 100%; overflow: visible; }
+  .mark text { fill: var(--mark); font: 900 100px var(--display); font-stretch: condensed; }
+  .l { transform: translateY(0); }
+  .l[data-p="out"] { transform: translateY(var(--drop)); transition: transform 300ms cubic-bezier(0.5, 0, 0.75, 0.3); }
+  .l[data-p="pre"] { transform: translateY(calc(var(--drop) * -1)); transition: none; }
+  .l[data-p="in"] { transform: translateY(0); transition: transform 560ms cubic-bezier(0.2, 1.1, 0.36, 1); }
 
-  header { padding-block: var(--s7) var(--s6); }
-  .eyebrow { font: 600 var(--step--1)/1 var(--mono); letter-spacing: 0.22em; text-transform: uppercase; color: var(--cyan); margin: 0 0 var(--s4); }
-  h1 { font-size: var(--step-4); line-height: 1.05; letter-spacing: -0.03em; margin: 0 0 var(--s4); font-weight: 700; text-wrap: balance; }
-  h1 .glow { color: var(--cyan); text-shadow: 0 0 28px rgba(94, 231, 255, 0.35); }
-  .lede { color: var(--text-muted); margin: 0; max-width: 60ch; text-wrap: pretty; font-size: var(--step-2); }
-  .specs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s2); list-style: none; padding: 0; margin: var(--s6) 0 0; }
-  .specs li { border: 1px solid var(--line); border-radius: var(--r-md); background: var(--panel-solid); padding: var(--s3); }
-  .specs b { display: block; font: 700 var(--step-2)/1.2 var(--mono); color: var(--text); }
-  .specs span { font: var(--step--1)/1.3 var(--mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-muted); }
-  @media (max-width: 479px) { .specs { grid-template-columns: 1fr; } }
+  .card { position: relative; z-index: 2; width: min(520px, 100%); background: var(--paper); border: var(--border); padding: var(--s6) clamp(20px, 3vw, 40px) var(--s5); }
+  .brand { display: flex; justify-content: space-between; gap: var(--s3); font-size: var(--t-xs); font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; margin: 0 0 var(--s5); }
+  h1 { margin: 0; font-size: var(--t-xl); line-height: 1; font-weight: 800; letter-spacing: -0.02em; text-transform: uppercase; color: var(--accent); text-wrap: balance; }
+  .lede { margin: var(--s3) 0 0; color: var(--muted); max-width: 46ch; text-wrap: pretty; }
 
-  main { padding-bottom: var(--s7); }
-  .steps { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s4); }
-  .step {
-    position: relative; border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--panel);
-    backdrop-filter: blur(8px); padding: var(--s5); display: grid; grid-template-columns: 40px minmax(0, 1fr); column-gap: var(--s4);
-    transition: border-color var(--cx-duration-fast) var(--cx-ease), box-shadow var(--cx-duration-slow) var(--cx-ease);
-  }
-  .step::before, .step::after { content: ""; position: absolute; width: 14px; height: 14px; border-color: var(--line-strong); border-style: solid; pointer-events: none; }
-  .step::before { top: -1px; left: -1px; border-width: 2px 0 0 2px; border-top-left-radius: var(--r-lg); }
-  .step::after { bottom: -1px; right: -1px; border-width: 0 2px 2px 0; border-bottom-right-radius: var(--r-lg); }
-  @media (max-width: 479px) { .step { grid-template-columns: minmax(0, 1fr); row-gap: var(--s3); padding: var(--s4); } .actions button { white-space: normal; text-align: left; } }
-  .step.live { border-color: var(--line-strong); box-shadow: var(--glow); }
-  .step.live::before, .step.live::after { border-color: var(--cyan); }
-  .step.done::before, .step.done::after { border-color: var(--ok); }
-  .num { width: 40px; height: 40px; border-radius: var(--r-md); display: grid; place-items: center; font: 700 var(--step-0)/1 var(--mono); border: 1px solid var(--line-strong); color: var(--text-muted); background: var(--sunken); transition: color var(--cx-duration-fast) var(--cx-ease), border-color var(--cx-duration-fast) var(--cx-ease); }
-  .step.live .num { color: var(--cyan); border-color: var(--cyan); }
-  .step.done .num { color: var(--ok); border-color: var(--ok); }
-  .tag { font: 600 var(--step--1)/1 var(--mono); letter-spacing: 0.16em; text-transform: uppercase; color: var(--text-muted); margin: 2px 0 var(--s2); }
-  h2 { font-size: var(--step-2); line-height: 1.3; margin: 0 0 var(--s3); font-weight: 650; }
-  .hint { color: var(--text-muted); margin: var(--s3) 0 0; max-width: 62ch; font-size: var(--step-1); text-wrap: pretty; }
+  .group { margin-top: var(--s5); }
+  .field { display: flex; border: var(--border); background: var(--paper); transition: box-shadow var(--cx-duration-fast) ease; }
+  .field:focus-within { box-shadow: 0 0 0 3px var(--paper), 0 0 0 6px var(--ink); }
+  .field.invalid { border-color: var(--danger); }
+  .field input:focus-visible { outline: 3px solid var(--focus); outline-offset: 4px; }
+  .field > label { flex: 1; min-width: 0; padding: 10px 14px 8px; cursor: text; }
+  .cap { display: block; font-size: var(--t-xs); font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; line-height: 1.2; }
+  .field input { display: block; width: 100%; margin-top: 4px; padding: 0; border: 0; background: transparent; color: var(--ink); font: 600 var(--t-base)/1.4 var(--mono); min-height: 28px; border-radius: 0; }
+  .field input::placeholder { color: var(--muted); opacity: 0.8; }
+  .reveal { flex: none; min-width: 72px; border: 0; border-left: var(--border); background: transparent; color: var(--ink); font: 700 var(--t-xs)/1 var(--text); letter-spacing: 0.08em; text-transform: uppercase; cursor: pointer; }
+  .reveal:hover { background: var(--ground); }
+  .reveal:focus-visible { outline-offset: -6px; }
 
-  .field { display: flex; border: 1px solid var(--line-strong); border-radius: var(--r-md); background: var(--sunken); transition: border-color var(--cx-duration-fast) var(--cx-ease), box-shadow var(--cx-duration-fast) var(--cx-ease); }
-  .field:focus-within { border-color: var(--cyan); box-shadow: var(--glow); }
-  .field.invalid { border-color: var(--bad); }
-  .prompt { flex: none; display: grid; place-items: center; padding-left: var(--s3); font: 700 var(--step-1)/1 var(--mono); color: var(--cyan); }
-  .field input { flex: 1; min-width: 0; font: var(--step-1)/1.4 var(--mono); color: var(--text); background: transparent; border: 0; padding: var(--s3); min-height: 48px; }
-  .field input::placeholder { color: #7d8aa3; }
-  .field input:focus-visible { outline: none; }
-  .field:has(input:focus-visible) { outline: 2px solid var(--cyan); outline-offset: 3px; }
-  .reveal { flex: none; min-width: 68px; min-height: 48px; border: 0; border-left: 1px solid var(--line); background: transparent; color: var(--text-muted); font: 600 var(--step--1)/1 var(--mono); letter-spacing: 0.12em; text-transform: uppercase; cursor: pointer; border-radius: 0 var(--r-md) var(--r-md) 0; }
-  .reveal:hover { color: var(--text); }
-  #key-msg { font: var(--step-0)/1.4 var(--mono); margin: var(--s2) 0 0; color: var(--ok); }
-  #key-msg:empty, #status:empty { display: none; }
-  #key-msg.bad { color: var(--bad); }
+  .msg { margin: var(--s2) 0 0; font-size: var(--t-sm); font-weight: 600; display: flex; gap: var(--s2); align-items: baseline; }
+  .msg:empty { display: none; }
+  .msg.bad { color: var(--danger); } .msg.ok { color: var(--ok); }
+  .msg.bad::before { content: "!"; flex: none; width: 16px; height: 16px; background: var(--danger); color: #fff; font-size: var(--t-xs); line-height: 16px; text-align: center; }
+  .msg.ok::before { content: "✓"; flex: none; }
 
-  .url { display: grid; grid-template-columns: 1fr auto; border: 1px solid var(--line-strong); border-radius: var(--r-md); background: var(--sunken); overflow: hidden; }
-  .url output { font: var(--step-0)/1.5 var(--mono); padding: var(--s3); word-break: break-all; color: var(--cyan); min-height: 48px; }
-  .url output.empty { color: var(--text-muted); }
-  @media (max-width: 479px) { .url { grid-template-columns: 1fr; } }
+  .link { appearance: none; border: 0; background: none; padding: var(--s2) 0; min-height: 44px; color: var(--ink); font: 700 var(--t-xs)/1 var(--text); letter-spacing: 0.08em; text-transform: uppercase; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; cursor: pointer; }
+  .link:hover { text-decoration-thickness: 3px; }
+  .link[aria-busy="true"] { cursor: progress; color: var(--muted); }
 
-  button { font: 700 var(--step-0)/1 var(--mono); letter-spacing: 0.1em; text-transform: uppercase; min-height: 44px; padding: 0 var(--s4); border-radius: var(--r-sm); cursor: pointer; transition: background-color var(--cx-duration-fast) var(--cx-ease), color var(--cx-duration-fast) var(--cx-ease), box-shadow var(--cx-duration-fast) var(--cx-ease); }
-  .primary { background: linear-gradient(90deg, var(--cyan), #8fd9ff); color: var(--on-accent); border: 0; border-radius: 0; min-width: 132px; }
-  .primary:hover { box-shadow: 0 0 22px rgba(94, 231, 255, 0.45); }
-  .primary:disabled { background: #1a2436; color: var(--text-muted); cursor: not-allowed; box-shadow: none; }
-  .secondary { background: transparent; color: var(--text); border: 1px solid var(--line-strong); }
-  .secondary:hover { border-color: var(--cyan); color: var(--cyan); }
-  .secondary[aria-busy="true"] { color: var(--text-muted); }
-  .actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s3); margin-top: var(--s3); }
-
-  #status { margin: var(--s3) 0 0; font: var(--step-0)/1.5 var(--mono); }
-  #status.ok { color: var(--ok); } #status.bad { color: var(--bad); }
-  .meter { margin-top: var(--s3); max-width: 420px; }
+  .meter { margin-top: var(--s2); }
   .meter[hidden] { display: none; }
-  .meter-bar { height: 8px; border-radius: 2px; background: #121a2b; border: 1px solid var(--line); overflow: hidden; }
-  .meter-fill { height: 100%; width: 0; background: linear-gradient(90deg, var(--ok), var(--cyan)); box-shadow: 0 0 12px rgba(109, 255, 181, 0.5); transition: width var(--cx-duration-slow) var(--cx-ease); }
-  .meter-fill.low { background: var(--bad); box-shadow: 0 0 12px rgba(255, 143, 163, 0.5); }
-  .meter-text { display: flex; justify-content: space-between; font: var(--step--1)/1.4 var(--mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-muted); margin-top: var(--s2); font-variant-numeric: tabular-nums; }
+  .bar { height: 10px; border: 2px solid var(--ink); background: var(--paper); }
+  .fill { height: 100%; width: 0; background: var(--accent); transition: width var(--cx-duration-slow) var(--cx-ease); }
+  .meter-text { display: flex; justify-content: space-between; margin-top: var(--s1); font-size: var(--t-xs); font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; font-variant-numeric: tabular-nums; }
 
-  .install { margin: 0; padding: 0; list-style: none; counter-reset: i; color: var(--text-muted); }
-  .install li { counter-increment: i; display: grid; grid-template-columns: 32px 1fr; margin-bottom: var(--s2); }
-  .install li::before { content: "0" counter(i); font: 700 var(--step-0)/1.6 var(--mono); color: var(--violet); }
-  .install strong { color: var(--text); font-weight: 600; }
+  .url { display: block; margin-top: var(--s2); border: var(--border); border-bottom: 0; padding: var(--s3) 14px; font: var(--t-sm)/1.5 var(--mono); word-break: break-all; min-height: 52px; background: var(--ground); }
+  .url.empty { font-family: var(--text); color: var(--muted); }
+  .btn { position: relative; display: block; width: 100%; min-height: 60px; border: var(--border); background: var(--accent); color: var(--on-accent); font: 800 var(--t-lg)/1 var(--text); letter-spacing: 0.01em; text-transform: uppercase; cursor: pointer; overflow: hidden; border-radius: 0; }
+  .btn::before { content: ""; position: absolute; inset: 0; background: var(--ink); clip-path: inset(100% 0 0 0); transition: clip-path var(--cx-duration-slow) var(--cx-ease); }
+  .btn span { position: relative; }
+  .btn:focus-visible { outline-offset: 4px; }
+  .btn:active:not(:disabled) { transform: translateY(2px); }
+  .btn:disabled { background: var(--paper); color: var(--muted); cursor: not-allowed; border-style: dashed; }
+  @media (hover: hover) and (pointer: fine) { .btn:hover:not(:disabled)::before { clip-path: inset(0 0 0 0); } }
+  .hint { margin: var(--s2) 0 0; font-size: var(--t-base); color: var(--muted); text-wrap: pretty; }
 
-  footer { border-top: 1px solid var(--line); padding-block: var(--s5) var(--s6); color: var(--text-muted); font-size: var(--step-0); }
-  footer p { margin: 0 0 var(--s2); max-width: 64ch; }
-  .mono { font-family: var(--mono); font-size: var(--step--1); letter-spacing: 0.12em; text-transform: uppercase; }
+  .steps-title { margin: var(--s5) 0 0; padding: var(--s4) 0 0; border-top: var(--border); font-size: var(--t-md); font-weight: 800; text-transform: uppercase; letter-spacing: -0.005em; }
+  .steps { margin: var(--s2) 0 0; padding: 0; list-style: none; counter-reset: s; display: grid; gap: var(--s2); font-size: var(--t-base); }
+  .steps li { counter-increment: s; display: grid; grid-template-columns: 24px 1fr; }
+  .steps li::before { content: counter(s); font-weight: 800; color: var(--accent); }
 
+  footer { padding: var(--s5) var(--s4) var(--s6); text-align: center; font-size: var(--t-sm); color: var(--muted); }
+  footer p { margin: 0 auto var(--s1); max-width: 60ch; }
+
+  @media (max-width: 1023px) {
+    .sign { display: flex; flex-direction: column; align-items: stretch; min-height: auto; padding: 0 var(--s4) var(--s6); }
+    .mark { position: relative; inset: auto; margin: 0 calc(var(--s4) * -1); height: var(--mark-h, 46vw); }
+    .card { margin: -28px auto 0; }
+  }
+  @media (max-width: 420px) { .btn { font-size: var(--t-md); } }
   @media (prefers-reduced-motion: reduce) {
-    body::after { animation: none; opacity: 0; }
-    *, *::before, *::after { transition-duration: 1ms !important; }
+    .l, .l[data-p], .fill, .btn::before, .field { transition: none !important; }
+    .l[data-p] { transform: none !important; }
   }
 </style>
 </head>
 <body>
-<div class="wrap hud" aria-hidden="true">
-  <span class="brand">
-    <svg width="20" height="20" viewBox="0 0 18 18"><path d="M2 9h2M6 5v8M9 2v14M12 6v6M15 8v2" stroke="#5ee7ff" stroke-width="2" stroke-linecap="round" fill="none"/></svg>
-    Muzo // BitChord
-  </span>
-  <span class="live">Uplink online</span>
-</div>
+<main>
+  <section class="sign" aria-labelledby="title">
+    <div class="mark" id="mark" aria-hidden="true"></div>
+    <div class="card">
+      <p class="brand"><span>Muzo Data</span><span>BitChord addon</span></p>
+      <h1 id="title">Lossless in BitChord</h1>
+      <p class="lede">Search and play FLAC up to 24-bit, or AAC 256&nbsp;kbps, from <a href="https://data.kouzu.in" rel="noreferrer">Muzo Data</a> with your own API key. Searches cost 0.25 credit each; playback streams straight from the Muzo CDN for free.</p>
 
-<header class="wrap">
-  <p class="eyebrow">BitChord addon · v1.0</p>
-  <h1>Muzo Data addon <span class="glow">for BitChord</span></h1>
-  <p class="lede">Search and play lossless FLAC and AAC from <a href="https://data.kouzu.in" rel="noreferrer">Muzo Data</a> inside BitChord, with your own API key. Searches use your own quota (0.25 credit each); playback streams straight from the Muzo CDN and costs nothing.</p>
-  <ul class="specs" aria-label="What you get">
-    <li><b>24-bit</b><span>FLAC lossless</span></li>
-    <li><b>256 kbps</b><span>AAC high</span></li>
-    <li><b>BYOK</b><span>Your own key</span></li>
-  </ul>
-</header>
-
-<main class="wrap">
-  <ol class="steps">
-    <li class="step live" id="s1">
-      <span class="num" aria-hidden="true">01</span>
-      <div>
-        <p class="tag">Authenticate</p>
-        <h2><label for="key">Paste your Muzo Data API key</label></h2>
+      <div class="group">
         <div class="field" id="field">
-          <span class="prompt" aria-hidden="true">&gt;</span>
-          <input id="key" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="muzo_live_…" aria-describedby="key-msg key-help">
+          <label for="key"><span class="cap">Your Muzo Data API key</span>
+            <input id="key" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="muzo_live_…" aria-describedby="key-msg key-help"></label>
           <button class="reveal" id="reveal" type="button" aria-controls="key" aria-pressed="false">Show</button>
         </div>
-        <p id="key-msg" aria-live="polite"></p>
-        <div class="actions">
-          <button class="secondary" id="check" type="button">Check key and quota</button>
-        </div>
-        <p id="status" role="status" aria-live="polite"></p>
+        <p class="msg" id="key-msg" aria-live="polite"></p>
+        <p class="hint" id="key-help">No key yet? Create one free in the <a href="https://data.kouzu.in/console" rel="noreferrer">Muzo Data console</a>. Your key is not saved anywhere, on this page or on the server.</p>
+        <button class="link" id="check" type="button">Check key and quota</button>
+        <p class="msg" id="status" role="status" aria-live="polite"></p>
         <div class="meter" id="meter" hidden>
-          <div class="meter-bar"><div class="meter-fill" id="meter-fill"></div></div>
+          <div class="bar"><div class="fill" id="meter-fill"></div></div>
           <div class="meter-text"><span id="meter-left"></span><span id="meter-tier"></span></div>
         </div>
-        <p class="hint" id="key-help">No key yet? Create one free in the <a href="https://data.kouzu.in/console" rel="noreferrer">Muzo Data console</a>. Your key is not saved anywhere, on this page or on the server.</p>
       </div>
-    </li>
 
-    <li class="step" id="s2">
-      <span class="num" aria-hidden="true">02</span>
-      <div>
-        <p class="tag">Transmit</p>
-        <h2 id="url-label">Copy your addon URL</h2>
-        <div class="url">
-          <output id="out" class="empty" for="key" aria-labelledby="url-label">Appears here once your key is in.</output>
-          <button class="primary" id="copy" type="button" disabled>Copy URL</button>
-        </div>
+      <div class="group">
+        <span class="cap" id="url-label">Your addon URL</span>
+        <output id="out" class="url empty" for="key" aria-labelledby="url-label">Appears here once your key is in.</output>
+        <button class="btn" id="copy" type="button" disabled><span id="copy-label">Copy addon URL</span></button>
         <p class="hint">It contains your key, so keep it private. If it leaks, roll the key in the Muzo console and copy a new URL.</p>
       </div>
-    </li>
 
-    <li class="step" id="s3">
-      <span class="num" aria-hidden="true">03</span>
-      <div>
-        <p class="tag">Dock</p>
-        <h2>Add it in BitChord</h2>
-        <ol class="install">
-          <li><span>Open <strong>Settings → Sources → Add an addon</strong>.</span></li>
-          <li><span>Paste the URL and save. BitChord checks the addon.</span></li>
-          <li><span>Under the addon's name, pick <strong>Lossless</strong> (FLAC) or <strong>High</strong> (AAC).</span></li>
-        </ol>
-      </div>
-    </li>
-  </ol>
+      <h2 class="steps-title" id="add-title">Add it in BitChord</h2>
+      <ol class="steps" aria-labelledby="add-title">
+        <li><span>Open <strong>Settings → Sources → Add an addon</strong>.</span></li>
+        <li><span>Paste the URL and save. BitChord checks the addon.</span></li>
+        <li><span>Under the addon's name, pick <strong>Lossless</strong> (FLAC) or <strong>High</strong> (AAC).</span></li>
+      </ol>
+    </div>
+  </section>
 </main>
-
-<footer class="wrap">
+<footer>
   <p>Audio plays directly from the Muzo Data CDN; this addon only finds the track and hands BitChord its link.</p>
-  <p class="mono">Not affiliated with BitChord or Muzo Data.</p>
+  <p>Not affiliated with BitChord, Apple or Muzo Data.</p>
 </footer>
 
 <script>
+(() => {
   const $ = (id) => document.getElementById(id);
-  const keyEl = $("key"), field = $("field"), msg = $("key-msg"), out = $("out"), copyBtn = $("copy");
-  const status = $("status"), checkBtn = $("check"), meter = $("meter");
+  const keyEl = $("key"), field = $("field"), msg = $("key-msg"), out = $("out"), copyBtn = $("copy"), copyLabel = $("copy-label");
+  const status = $("status"), checkBtn = $("check"), meter = $("meter"), markEl = $("mark");
   const valid = (k) => /^muzo_[A-Za-z0-9_]{8,200}$/.test(k);
   const addonUrl = (k) => location.origin + "/" + k + "/manifest.json";
-  const say = (text, cls) => { status.textContent = text; status.className = cls || ""; };
+  const say = (el, text, cls) => { el.textContent = text; el.className = "msg" + (cls ? " " + cls : ""); };
+
+  // Wordmark: SVG text measured on a canvas, scaled to the full width, letters set one by one so they can drop.
+  const BRAND = ["MUZO", "BITCHORD"], DONE = ["READY", "TO PLAY"], CAP = 72, NS = "http://www.w3.org/2000/svg";
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+  const ctx = document.createElement("canvas").getContext("2d");
+  const font = getComputedStyle(document.documentElement).getPropertyValue("--display");
+  ctx.font = "900 100px " + font;
+  const measure = (s) => ctx.measureText(s).width;
+  let word = BRAND, svg = null, busy = false;
+
+  function draw(lines) {
+    const narrow = innerWidth < 1024, w = markEl.clientWidth || innerWidth, pad = Math.max(12, w * 0.012);
+    const sx = (w - 2 * pad) / Math.max(...lines.map(measure));
+    let sy = sx * 1.25;
+    let h = narrow ? 0 : markEl.clientHeight;
+    if (narrow) { h = lines.length * CAP * sy * 1.06 + pad; markEl.style.setProperty("--mark-h", h + "px"); }
+    else sy = Math.min(sy, (h - 2 * pad) / (lines.length * CAP * 1.02));
+    const cap = CAP * sy, last = narrow ? (lines.length - 1) * cap * 1.06 + pad : h - cap * 0.86;
+    svg = document.createElementNS(NS, "svg");
+    svg.setAttribute("viewBox", "0 0 " + w + " " + h);
+    lines.forEach((t, i) => {
+      const y = lines.length === 1 ? pad : pad + ((last - pad) * i) / (lines.length - 1);
+      const g = document.createElementNS(NS, "g");
+      g.setAttribute("transform", "translate(" + (w - measure(t) * sx) / 2 + "," + y + ") scale(" + sx + "," + sy + ")");
+      const clip = document.createElementNS(NS, "clipPath"), r = document.createElementNS(NS, "rect"), id = "c" + i + Math.random().toString(36).slice(2, 6);
+      clip.id = id; r.setAttribute("x", -20); r.setAttribute("y", -CAP * 0.3); r.setAttribute("width", measure(t) + 40); r.setAttribute("height", CAP * 1.45);
+      clip.append(r); g.append(clip);
+      const inner = document.createElementNS(NS, "g"); inner.setAttribute("clip-path", "url(#" + id + ")");
+      for (let k = 0; k < t.length; k++) {
+        if (t[k] === " ") continue;
+        const tx = document.createElementNS(NS, "text");
+        tx.setAttribute("x", k ? measure(t.slice(0, k + 1)) - measure(t[k]) : 0); tx.setAttribute("y", CAP);
+        tx.setAttribute("class", "l"); tx.style.setProperty("--drop", CAP * 1.5 + "px"); tx.textContent = t[k];
+        inner.append(tx);
+      }
+      g.append(inner); svg.append(g);
+    });
+    markEl.replaceChildren(svg);
+  }
+
+  function swap(next) {
+    if (next === word || busy) return;
+    word = next;
+    if (reduced.matches || !svg) { draw(word); return; }
+    busy = true;
+    const old = [...svg.querySelectorAll(".l")];
+    old.forEach((l, i) => setTimeout(() => (l.dataset.p = "out"), i * Math.min(24, 260 / old.length)));
+    setTimeout(() => {
+      draw(word);
+      const fresh = [...svg.querySelectorAll(".l")];
+      fresh.forEach((l) => (l.dataset.p = "pre"));
+      svg.getBoundingClientRect();
+      fresh.forEach((l, i) => setTimeout(() => (l.dataset.p = "in"), i * Math.min(40, 420 / fresh.length)));
+      setTimeout(() => { busy = false; const want = valid(keyEl.value.trim()) ? DONE : BRAND; if (want !== word) swap(want); }, 600 + fresh.length * 40);
+    }, 300 + old.length * 24);
+  }
+
+  let rz; addEventListener("resize", () => { clearTimeout(rz); rz = setTimeout(() => !busy && draw(word), 120); });
+  (document.fonts ? document.fonts.ready : Promise.resolve()).then(() => draw(word));
+  draw(word);
 
   function render() {
-    const k = keyEl.value.trim();
-    const ok = valid(k);
+    const k = keyEl.value.trim(), ok = valid(k);
     field.classList.toggle("invalid", !!k && !ok);
     keyEl.setAttribute("aria-invalid", String(!!k && !ok));
-    msg.className = k && !ok ? "bad" : "";
-    msg.textContent = !k ? "" : ok ? "Key signature recognised." : "That doesn't look like a Muzo key. It starts with muzo_live_.";
+    say(msg, !k ? "" : ok ? "Looks like a Muzo key." : "That doesn't look like a Muzo key. It starts with muzo_live_.", k ? (ok ? "ok" : "bad") : "");
     out.textContent = ok ? addonUrl(k) : "Appears here once your key is in.";
     out.classList.toggle("empty", !ok);
     copyBtn.disabled = !ok;
-    $("s1").className = "step " + (ok ? "done" : "live");
-    $("s2").className = "step" + (ok ? " live" : "");
+    swap(ok ? DONE : BRAND);
   }
 
-  keyEl.addEventListener("input", () => { say(""); meter.hidden = true; copyBtn.textContent = "Copy URL"; render(); });
+  keyEl.addEventListener("input", () => { say(status, ""); meter.hidden = true; copyLabel.textContent = "Copy addon URL"; render(); });
   $("reveal").addEventListener("click", (e) => {
     const show = keyEl.type === "password";
     keyEl.type = show ? "text" : "password";
@@ -256,42 +238,39 @@
   copyBtn.addEventListener("click", async () => {
     try {
       await navigator.clipboard.writeText(out.textContent);
-      copyBtn.textContent = "Copied";
-      $("s2").className = "step done"; $("s3").className = "step live";
+      copyLabel.textContent = "Copied";
     } catch {
       const r = document.createRange(); r.selectNodeContents(out);
       const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r);
-      say("Couldn't copy automatically. The URL is selected: press Ctrl+C or ⌘C.", "bad");
+      say(status, "Couldn't copy automatically. The URL is selected: press Ctrl+C or ⌘C.", "bad");
     }
   });
 
   checkBtn.addEventListener("click", async () => {
     const k = keyEl.value.trim();
-    if (!valid(k)) { say("Paste a valid key first.", "bad"); keyEl.focus(); return; }
-    checkBtn.setAttribute("aria-busy", "true"); checkBtn.textContent = "Scanning…";
-    say(""); meter.hidden = true;
+    if (!valid(k)) { say(status, "Paste a valid key first.", "bad"); keyEl.focus(); return; }
+    checkBtn.setAttribute("aria-busy", "true"); checkBtn.textContent = "Checking…";
+    say(status, ""); meter.hidden = true;
     try {
       const r = await fetch("/" + k + "/usage", { cache: "no-store", referrerPolicy: "no-referrer" });
       const d = await r.json().catch(() => ({}));
-      if (!r.ok) { say(d.error || ("Muzo Data answered " + r.status + "."), "bad"); return; }
+      if (!r.ok) { say(status, d.error || ("Muzo Data answered " + r.status + "."), "bad"); return; }
       const rem = d.remainingToday, lim = d.dailyLimit;
       if (rem != null && lim) {
         const left = Math.max(0, Number(rem));
         $("meter-fill").style.width = Math.min(100, (left / lim) * 100) + "%";
-        $("meter-fill").classList.toggle("low", left / lim < 0.1);
         $("meter-left").textContent = left + " / " + lim + " left today";
         $("meter-tier").textContent = d.tier || "";
         meter.hidden = false;
-        say(left > 0 ? "Key works." : "Key works, but today's search quota is used up. It resets at 00:00 UTC; playback keeps working.", left > 0 ? "ok" : "bad");
-      } else {
-        say("Key works.", "ok");
-      }
+        say(status, left > 0 ? "Key works." : "Key works, but today's search quota is used up. It resets at 00:00 UTC; playback keeps working.", left > 0 ? "ok" : "bad");
+      } else say(status, "Key works.", "ok");
     } catch {
-      say("Couldn't reach the addon server. Try again.", "bad");
+      say(status, "Couldn't reach the addon server. Try again.", "bad");
     } finally {
       checkBtn.removeAttribute("aria-busy"); checkBtn.textContent = "Check key and quota";
     }
   });
+})();
 </script>
 </body>
 </html>
