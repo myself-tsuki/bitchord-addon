@@ -1,0 +1,262 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#000000">
+<title>Melo · Lossless add-on</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Doto:wght@700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    color-scheme: dark;
+    --bg: #000;
+    --surface: #0d0d0f;
+    --raised: #161618;
+    --line: #ffffff17;
+    --line-strong: #ffffff29;
+    --text: #fafafa;
+    --muted: #9a9aa0;
+    --accent: #8fe3bc;
+    --accent-hi: #cbe4d8;
+    --accent-rgb: 143, 227, 188;
+    --danger: #ff9a9a;
+    --focus: var(--accent);
+    --sans: "SF Pro Display", -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
+    --mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
+    --dot: Doto, ui-monospace, monospace;
+    --t-sm: 0.875rem; --t-base: 1rem; --t-md: 1.125rem; --t-lg: 1.375rem;
+    --t-xl: clamp(2.25rem, 1.6rem + 3vw, 4rem);
+    --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 24px; --s6: 32px; --s7: 48px; --s8: 96px;
+    --r-sm: 12px; --r-md: 20px; --r-lg: 28px; --r-pill: 99px;
+    --cx-ease: cubic-bezier(.2,.7,.2,1); --cx-duration-fast: 200ms; --cx-duration-slow: 400ms;
+    --page: min(720px, calc(100% - 40px));
+  }
+  * { box-sizing: border-box; }
+  html { background: var(--bg); -webkit-tap-highlight-color: transparent; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: var(--t-base)/1.55 var(--sans); -webkit-font-smoothing: antialiased; overflow-x: hidden; }
+  a { color: var(--accent); text-underline-offset: 3px; }
+  a:hover { color: var(--accent-hi); }
+  :focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
+  .page { width: var(--page); margin-inline: auto; }
+
+  .nav { display: flex; align-items: center; justify-content: space-between; height: 72px; }
+  .brand { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; color: var(--text); text-decoration: none; }
+  .brand svg { width: 34px; height: 20px; }
+  .wordmark { font: 700 22px/1 var(--dot); letter-spacing: .06em; }
+  .nav-link { color: var(--muted); font-size: var(--t-sm); text-decoration: none; border-radius: var(--r-pill); padding: 10px 14px; min-height: 44px; display: inline-flex; align-items: center; }
+  .nav-link:hover { color: var(--text); }
+
+  header.hero { padding-block: var(--s7) var(--s6); }
+  .pill { display: inline-flex; align-items: center; gap: var(--s2); border: 1px solid var(--line-strong); border-radius: var(--r-pill); padding: 6px 14px; font-size: var(--t-sm); color: var(--text); margin: 0 0 var(--s5); }
+  .pill b { color: var(--accent); font-weight: 600; }
+  h1 { font-size: var(--t-xl); line-height: 1.05; letter-spacing: -.035em; font-weight: 700; margin: 0 0 var(--s4); text-wrap: balance; }
+  .lede { color: var(--muted); font-size: var(--t-md); max-width: 58ch; margin: 0; text-wrap: pretty; }
+  .quality { display: flex; flex-wrap: wrap; gap: var(--s2); list-style: none; padding: 0; margin: var(--s5) 0 0; }
+  .quality li { border: 1px solid var(--line); background: var(--surface); border-radius: var(--r-pill); padding: 8px 16px; font-size: var(--t-sm); color: var(--muted); }
+  .quality li.on { color: #000; background: var(--accent); border-color: var(--accent); font-weight: 600; }
+
+  main { padding-bottom: var(--s7); }
+  .steps { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s4); }
+  .step { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg); padding: var(--s6); transition: border-color var(--cx-duration-slow) var(--cx-ease); }
+  .step.live { border-color: rgba(var(--accent-rgb), .55); background: linear-gradient(180deg, rgba(var(--accent-rgb), .08), var(--surface) 60%); }
+  .step-head { display: flex; align-items: center; gap: var(--s3); margin-bottom: var(--s4); }
+  .num { flex: none; width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; font: 700 var(--t-sm)/1 var(--dot); border: 1px solid var(--line-strong); color: var(--muted); }
+  .step.live .num { border-color: var(--accent); color: var(--accent); }
+  .step.done .num { background: var(--accent); border-color: var(--accent); color: #000; }
+  h2 { font-size: var(--t-lg); line-height: 1.2; letter-spacing: -.02em; margin: 0; font-weight: 650; }
+  .hint { color: var(--muted); font-size: var(--t-base); margin: var(--s3) 0 0; max-width: 62ch; text-wrap: pretty; }
+
+  .field { display: flex; border: 1px solid var(--line-strong); border-radius: var(--r-md); background: var(--bg); transition: border-color var(--cx-duration-fast) var(--cx-ease); }
+  .field:focus-within { border-color: var(--accent); }
+  .field.invalid { border-color: var(--danger); }
+  .field input { flex: 1; min-width: 0; font: var(--t-base)/1.4 var(--mono); color: var(--text); background: transparent; border: 0; padding: 0 var(--s4); min-height: 52px; border-radius: var(--r-md) 0 0 var(--r-md); }
+  .field input::placeholder { color: #8a8a90; }
+  .field input:focus-visible { outline: none; }
+  .field:has(input:focus-visible) { outline: 2px solid var(--focus); outline-offset: 3px; }
+  .reveal { flex: none; min-width: 72px; min-height: 52px; border: 0; border-left: 1px solid var(--line); background: transparent; color: var(--muted); font: 600 var(--t-sm)/1 var(--sans); cursor: pointer; border-radius: 0 var(--r-md) var(--r-md) 0; }
+  .reveal:hover { color: var(--text); }
+  #key-msg { font-size: var(--t-sm); margin: var(--s2) 0 0; color: var(--accent); }
+  #key-msg:empty, #status:empty { display: none; }
+  #key-msg.bad { color: var(--danger); }
+
+  .url { background: var(--bg); border: 1px solid var(--line-strong); border-radius: var(--r-md); padding: var(--s4); font: var(--t-sm)/1.5 var(--mono); word-break: break-all; color: var(--accent); min-height: 52px; display: block; }
+  .url.empty { color: var(--muted); font-family: var(--sans); }
+
+  .actions { display: flex; flex-wrap: wrap; gap: var(--s3); margin-top: var(--s4); }
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 9px; height: 46px; padding: 0 22px; border-radius: var(--r-pill); font: 600 15px/1 var(--sans); letter-spacing: -.01em; cursor: pointer; transition: background-color var(--cx-duration-fast) var(--cx-ease), box-shadow var(--cx-duration-fast) var(--cx-ease), border-color var(--cx-duration-fast) var(--cx-ease); }
+  .btn-primary { color: #000; border: 0; background: linear-gradient(#fff, #e6e6e6); box-shadow: 0 0 0 1px #fff3, 0 10px 40px -10px rgba(var(--accent-rgb), .7); }
+  .btn-primary:hover { box-shadow: 0 0 0 1px #ffffff4d, 0 14px 50px -8px rgba(var(--accent-rgb), .9); }
+  .btn-primary:active { background: #dcdcdc; }
+  .btn-primary:disabled { background: var(--raised); color: var(--muted); box-shadow: none; cursor: not-allowed; }
+  .btn-ghost { color: var(--text); border: 1px solid var(--line-strong); background: #ffffff08; }
+  .btn-ghost:hover { background: #ffffff14; border-color: #ffffff47; }
+  .btn[aria-busy="true"] { color: var(--muted); }
+
+  #status { margin: var(--s3) 0 0; font-size: var(--t-sm); }
+  #status.ok { color: var(--accent); } #status.bad { color: var(--danger); }
+  .meter { margin-top: var(--s3); max-width: 420px; }
+  .meter[hidden] { display: none; }
+  .meter-bar { height: 6px; border-radius: var(--r-pill); background: var(--raised); overflow: hidden; }
+  .meter-fill { height: 100%; width: 0; border-radius: inherit; background: var(--accent); transition: width var(--cx-duration-slow) var(--cx-ease); }
+  .meter-fill.low { background: var(--danger); }
+  .meter-text { display: flex; justify-content: space-between; font-size: var(--t-sm); color: var(--muted); margin-top: var(--s2); font-variant-numeric: tabular-nums; }
+
+  .install { margin: 0; padding-left: 1.25em; color: var(--muted); display: grid; gap: var(--s2); }
+  .install strong { color: var(--text); font-weight: 600; }
+
+  footer { border-top: 1px solid var(--line); padding-block: var(--s5) var(--s7); color: var(--muted); font-size: var(--t-sm); }
+  footer p { margin: 0 0 var(--s2); max-width: 64ch; }
+  footer .wordmark { font-size: 16px; color: var(--text); display: inline-block; margin-bottom: var(--s3); }
+
+  @media (max-width: 520px) {
+    .step { padding: var(--s5); border-radius: var(--r-md); }
+    .actions .btn { flex: 1 1 100%; }
+    .btn { height: 48px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { transition-duration: 1ms !important; }
+  }
+</style>
+</head>
+<body>
+<header class="page">
+  <div class="nav">
+    <a class="brand" href="https://melo.aarushsagar.com/" rel="noreferrer" aria-label="Melo website">
+      <svg viewBox="0 0 34 20" aria-hidden="true"><path d="M2 10h2M7 6v8M12 2v16M17 5v10M22 8v4M27 4v12M32 9v2" stroke="#8fe3bc" stroke-width="2.4" stroke-linecap="round" fill="none"/></svg>
+      <span class="wordmark">MELO</span>
+    </a>
+    <a class="nav-link" href="https://melo.aarushsagar.com/" rel="noreferrer">Get Melo</a>
+  </div>
+  <div class="hero">
+    <p class="pill"><b>Add-on</b> Muzo Data · lossless</p>
+    <h1>Lossless sound, straight into Melo.</h1>
+    <p class="lede">Search and play FLAC up to 24-bit, or AAC 256&nbsp;kbps, from <a href="https://data.kouzu.in" rel="noreferrer">Muzo Data</a> with your own API key. Searches use your quota (0.25 credit each); playback streams straight from the Muzo CDN and costs nothing.</p>
+    <ul class="quality" aria-label="Qualities you can pick">
+      <li>High · AAC 256&nbsp;kbps</li>
+      <li class="on">Lossless · FLAC 24-bit</li>
+    </ul>
+  </div>
+</header>
+
+<main class="page">
+  <ol class="steps">
+    <li class="step live" id="s1">
+      <div class="step-head"><span class="num" aria-hidden="true">1</span><h2><label for="key">Paste your Muzo Data key</label></h2></div>
+      <div class="field" id="field">
+        <input id="key" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="muzo_live_…" aria-describedby="key-msg key-help">
+        <button class="reveal" id="reveal" type="button" aria-controls="key" aria-pressed="false">Show</button>
+      </div>
+      <p id="key-msg" aria-live="polite"></p>
+      <div class="actions">
+        <button class="btn btn-ghost" id="check" type="button">Check key and quota</button>
+      </div>
+      <p id="status" role="status" aria-live="polite"></p>
+      <div class="meter" id="meter" hidden>
+        <div class="meter-bar"><div class="meter-fill" id="meter-fill"></div></div>
+        <div class="meter-text"><span id="meter-left"></span><span id="meter-tier"></span></div>
+      </div>
+      <p class="hint" id="key-help">No key yet? Create one free in the <a href="https://data.kouzu.in/console" rel="noreferrer">Muzo Data console</a>. Your key isn't saved anywhere, on this page or on the server.</p>
+    </li>
+
+    <li class="step" id="s2">
+      <div class="step-head"><span class="num" aria-hidden="true">2</span><h2 id="url-label">Copy your add-on URL</h2></div>
+      <output id="out" class="url empty" for="key" aria-labelledby="url-label">Appears here once your key is in.</output>
+      <div class="actions">
+        <button class="btn btn-primary" id="copy" type="button" disabled>Copy add-on URL</button>
+      </div>
+      <p class="hint">It contains your key, so keep it private. If it leaks, roll the key in the Muzo console and copy a new URL.</p>
+    </li>
+
+    <li class="step" id="s3">
+      <div class="step-head"><span class="num" aria-hidden="true">3</span><h2>Add it in Melo</h2></div>
+      <ol class="install">
+        <li>Open Melo's <strong>add-on settings</strong> and choose to add an add-on.</li>
+        <li>Paste the URL and save. Melo checks the add-on.</li>
+        <li>Pick <strong>Lossless</strong> (FLAC) or <strong>High</strong> (AAC) under the add-on's name.</li>
+      </ol>
+    </li>
+  </ol>
+</main>
+
+<footer class="page">
+  <span class="wordmark" aria-hidden="true">MELO</span>
+  <p>Audio plays directly from the Muzo Data CDN; this add-on only finds the track and hands Melo its link.</p>
+  <p>Not affiliated with Muzo Data, Spotify, YouTube or Google.</p>
+</footer>
+
+<script>
+  const $ = (id) => document.getElementById(id);
+  const keyEl = $("key"), field = $("field"), msg = $("key-msg"), out = $("out"), copyBtn = $("copy");
+  const status = $("status"), checkBtn = $("check"), meter = $("meter");
+  const valid = (k) => /^muzo_[A-Za-z0-9_]{8,200}$/.test(k);
+  const addonUrl = (k) => location.origin + "/" + k + "/manifest.json";
+  const say = (text, cls) => { status.textContent = text; status.className = cls || ""; };
+
+  function render() {
+    const k = keyEl.value.trim();
+    const ok = valid(k);
+    field.classList.toggle("invalid", !!k && !ok);
+    keyEl.setAttribute("aria-invalid", String(!!k && !ok));
+    msg.className = k && !ok ? "bad" : "";
+    msg.textContent = !k ? "" : ok ? "Looks like a Muzo key." : "That doesn't look like a Muzo key. It starts with muzo_live_.";
+    out.textContent = ok ? addonUrl(k) : "Appears here once your key is in.";
+    out.classList.toggle("empty", !ok);
+    copyBtn.disabled = !ok;
+    $("s1").className = "step " + (ok ? "done" : "live");
+    $("s2").className = "step" + (ok ? " live" : "");
+  }
+
+  keyEl.addEventListener("input", () => { say(""); meter.hidden = true; copyBtn.textContent = "Copy add-on URL"; render(); });
+  $("reveal").addEventListener("click", (e) => {
+    const show = keyEl.type === "password";
+    keyEl.type = show ? "text" : "password";
+    e.currentTarget.textContent = show ? "Hide" : "Show";
+    e.currentTarget.setAttribute("aria-pressed", String(show));
+  });
+
+  copyBtn.addEventListener("click", async () => {
+    try {
+      await navigator.clipboard.writeText(out.textContent);
+      copyBtn.textContent = "Copied";
+      $("s2").className = "step done"; $("s3").className = "step live";
+    } catch {
+      const r = document.createRange(); r.selectNodeContents(out);
+      const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r);
+      say("Couldn't copy automatically. The URL is selected: press Ctrl+C or ⌘C.", "bad");
+    }
+  });
+
+  checkBtn.addEventListener("click", async () => {
+    const k = keyEl.value.trim();
+    if (!valid(k)) { say("Paste a valid key first.", "bad"); keyEl.focus(); return; }
+    checkBtn.setAttribute("aria-busy", "true"); checkBtn.textContent = "Checking…";
+    say(""); meter.hidden = true;
+    try {
+      const r = await fetch("/" + k + "/usage", { cache: "no-store", referrerPolicy: "no-referrer" });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) { say(d.error || ("Muzo Data answered " + r.status + "."), "bad"); return; }
+      const rem = d.remainingToday, lim = d.dailyLimit;
+      if (rem != null && lim) {
+        const left = Math.max(0, Number(rem));
+        $("meter-fill").style.width = Math.min(100, (left / lim) * 100) + "%";
+        $("meter-fill").classList.toggle("low", left / lim < 0.1);
+        $("meter-left").textContent = left + " / " + lim + " left today";
+        $("meter-tier").textContent = d.tier || "";
+        meter.hidden = false;
+        say(left > 0 ? "Key works." : "Key works, but today's search quota is used up. It resets at 00:00 UTC; playback keeps working.", left > 0 ? "ok" : "bad");
+      } else {
+        say("Key works.", "ok");
+      }
+    } catch {
+      say("Couldn't reach the add-on server. Try again.", "bad");
+    } finally {
+      checkBtn.removeAttribute("aria-busy"); checkBtn.textContent = "Check key and quota";
+    }
+  });
+</script>
+</body>
+</html>

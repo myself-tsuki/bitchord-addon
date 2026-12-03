@@ -26,8 +26,10 @@ import (
 	"fmt"
 	"io"
 	"math"
+	"net"
 	"net/http"
 	"net/url"
+	"os"
 	"regexp"
 	"sort"
 	"strconv"
@@ -73,12 +75,26 @@ var cndPaths = map[string]string{
 //go:embed web/index.html
 var landingHTML []byte
 
+// meloHTML is the same key-entry page branded for the Melo app. Only the page
+// at / differs; every addon route behaves identically on both domains.
+//
+//go:embed web/melo.html
+var meloHTML []byte
+
+// FrontendHeader lets the reverse proxy choose the landing page per domain
+// (Nginx: proxy_set_header X-Addon-Frontend melo;).
+const FrontendHeader = "X-Addon-Frontend"
+
 // Server handles every addon route. Create it with New.
 type Server struct {
 	API    string       // Muzo Data base URL
 	Client *http.Client // upstream client (tests swap the transport)
 	Nodes  []string     // open CDN nodes for the quota fallback
 	Now    func() time.Time
+
+	// MeloHosts are hostnames (lowercase, no port) that get the Melo page.
+	// New fills it from the comma-separated MELO_HOSTS env var.
+	MeloHosts map[string]bool
 
 	cache *ttlCache
 	bg    sync.WaitGroup
@@ -87,12 +103,47 @@ type Server struct {
 // New returns a Server with production defaults.
 func New() *Server {
 	return &Server{
-		API:    DefaultAPI,
-		Client: &http.Client{Timeout: 15 * time.Second},
-		Nodes:  OpenCDNNodes,
-		Now:    time.Now,
-		cache:  newTTLCache(500, 10*time.Minute),
+		API:       DefaultAPI,
+		Client:    &http.Client{Timeout: 15 * time.Second},
+		Nodes:     OpenCDNNodes,
+		Now:       time.Now,
+		MeloHosts: ParseHosts(os.Getenv("MELO_HOSTS")),
+		cache:     newTTLCache(500, 10*time.Minute),
 	}
+}
+
+// ParseHosts turns "melo.example.com, www.melo.example.com" into a set.
+func ParseHosts(list string) map[string]bool {
+	set := map[string]bool{}
+	for _, h := range strings.Split(list, ",") {
+		if h = normalizeHost(h); h != "" {
+			set[h] = true
+		}
+	}
+	return set
+}
+
+func normalizeHost(h string) string {
+	h = strings.ToLower(strings.TrimSpace(h))
+	if host, _, err := net.SplitHostPort(h); err == nil {
+		h = host
+	}
+	return strings.TrimSuffix(h, ".")
+}
+
+// Frontend reports which landing page a request gets: "melo" or "bitchord".
+func (s *Server) Frontend(r *http.Request) string {
+	if strings.EqualFold(strings.TrimSpace(r.Header.Get(FrontendHeader)), "melo") {
+		return "melo"
+	}
+	host := r.Host
+	if fh := r.Header.Get("X-Forwarded-Host"); fh != "" {
+		host = strings.Split(fh, ",")[0]
+	}
+	if s.MeloHosts[normalizeHost(host)] {
+		return "melo"
+	}
+	return "bitchord"
 }
 
 // Wait blocks until background work (queueing uncatalogued tracks) is done.
@@ -721,7 +772,12 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		h.Set("Content-Type", "text/html; charset=utf-8")
 		h.Set("Cache-Control", "public, max-age=300")
 		h.Set("Referrer-Policy", "no-referrer")
-		_, _ = w.Write(landingHTML)
+		h.Set("Vary", "Host, X-Forwarded-Host, "+FrontendHeader)
+		page := landingHTML
+		if s.Frontend(r) == "melo" {
+			page = meloHTML
+		}
+		_, _ = w.Write(page)
 		return
 	}
 	if len(parts) == 1 && parts[0] == "health" {

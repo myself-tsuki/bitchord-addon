@@ -98,6 +98,51 @@ addon.example.com {
 
 `render.yaml` (Render, Docker runtime) is also included if you prefer a managed host.
 
+### Second domain with the Melo front end
+
+One server process, two domains. Only the page at `/` differs: the BitChord domain gets `web/index.html`, the Melo
+domain gets `web/melo.html`. Manifest, search, stream and usage routes are identical on both.
+
+The server shows the Melo page when **either** of these is true:
+
+- Nginx sends `X-Addon-Frontend: melo` (recommended, no restart needed), or
+- the request's `Host` / `X-Forwarded-Host` is listed in the `MELO_HOSTS` env var
+  (comma-separated, e.g. `MELO_HOSTS=melo.example.com,www.melo.example.com`).
+
+1. Point the new domain's DNS (A/AAAA record) at the VPS.
+2. Add a second Nginx server block. Keep the existing BitChord block as it is:
+
+   ```nginx
+   # /etc/nginx/sites-available/melo-addon
+   server {
+       listen 80;
+       server_name melo.example.com;
+
+       location / {
+           proxy_pass http://127.0.0.1:8787;          # the same backend as BitChord
+           proxy_http_version 1.1;
+           proxy_set_header Host $host;
+           proxy_set_header X-Forwarded-Proto $scheme;
+           proxy_set_header X-Addon-Frontend melo;    # serve the Melo page at /
+           access_log off;                           # URLs contain listeners' API keys
+       }
+   }
+   ```
+
+3. Enable it and get HTTPS:
+
+   ```bash
+   sudo ln -s /etc/nginx/sites-available/melo-addon /etc/nginx/sites-enabled/
+   sudo nginx -t && sudo systemctl reload nginx
+   sudo certbot --nginx -d melo.example.com
+   ```
+
+4. Open `https://melo.example.com/`. It should show the Melo page, and the addon URL it builds uses that domain.
+   The BitChord domain is unchanged.
+
+Using `MELO_HOSTS` instead of the header: add `Environment=MELO_HOSTS=melo.example.com` to the systemd unit (or
+`-e MELO_HOSTS=...` with Docker) and keep `proxy_set_header Host $host;` in Nginx.
+
 ## Develop
 
 ```bash
