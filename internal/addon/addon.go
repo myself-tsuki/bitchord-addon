@@ -199,6 +199,17 @@ func BuildManifest() Manifest {
 	}
 }
 
+// BuildMeloManifest is the manifest served on the Melo domain, following
+// Melo's add-on spec (aarush-io/melo docs/ADDONS.md). Same routes and quality
+// picker as BitChord; Lossless stays first because Melo sends the first
+// option when the listener has not picked one. No bitchordAuth: Melo refuses it.
+func BuildMeloManifest() Manifest {
+	m := BuildManifest()
+	m.ID = "in.kouzu.muzo-data.melo"
+	m.Description = "Lossless FLAC and AAC from Muzo Data (data.kouzu.in) for Melo, using your own API key and quota."
+	return m
+}
+
 // ---------------------------------------------------------------- helpers
 
 func writeJSON(w http.ResponseWriter, status int, v any, extra map[string]string) {
@@ -793,7 +804,12 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	rest := parts[1:]
 	switch {
 	case len(rest) == 0 || (len(rest) == 1 && rest[0] == "manifest.json"):
-		writeJSON(w, 200, BuildManifest(), map[string]string{"Cache-Control": "public, max-age=600"})
+		m := BuildManifest()
+		if s.Frontend(r) == "melo" {
+			m = BuildMeloManifest()
+		}
+		writeJSON(w, 200, m, map[string]string{"Cache-Control": "public, max-age=600",
+			"Vary": "Host, X-Forwarded-Host, " + FrontendHeader})
 	case len(rest) == 1 && rest[0] == "search":
 		s.handleSearch(w, r, key)
 	case len(rest) == 2 && rest[0] == "stream":

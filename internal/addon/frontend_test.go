@@ -2,8 +2,10 @@ package addon
 
 import (
 	"bytes"
+	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 )
 
@@ -66,17 +68,36 @@ func TestMeloPageBranding(t *testing.T) {
 	}
 }
 
-// The backend must not change on the Melo domain: same manifest bytes.
-func TestMeloDomainSameManifest(t *testing.T) {
+// The Melo domain gets its own manifest id; BitChord's manifest is unchanged.
+func TestMeloDomainManifest(t *testing.T) {
 	s := New()
 	s.MeloHosts = ParseHosts("melo.example.com")
-	get := func(host string) []byte {
+	get := func(host string, h map[string]string) Manifest {
 		req := httptest.NewRequest(http.MethodGet, "https://"+host+"/"+testKey+"/manifest.json", nil)
+		for k, v := range h {
+			req.Header.Set(k, v)
+		}
 		w := httptest.NewRecorder()
 		s.ServeHTTP(w, req)
-		return w.Body.Bytes()
+		var m Manifest
+		if err := json.Unmarshal(w.Body.Bytes(), &m); err != nil {
+			t.Fatal(err)
+		}
+		return m
 	}
-	if !bytes.Equal(get("melo.example.com"), get("addon.example.com")) {
-		t.Fatal("manifest differs between domains")
+	bc := get("addon.example.com", nil)
+	if bc.ID != "in.kouzu.muzo-data.bitchord" {
+		t.Fatalf("BitChord id changed: %s", bc.ID)
+	}
+	for _, m := range []Manifest{get("melo.example.com", nil), get("127.0.0.1", map[string]string{FrontendHeader: "melo"})} {
+		if m.ID != "in.kouzu.muzo-data.melo" {
+			t.Fatalf("want Melo id, got %s", m.ID)
+		}
+		if len(m.Settings) != 1 || m.Settings[0].Key != "quality" || len(m.Settings[0].Options) < 2 || m.Settings[0].Options[0].Value != "lossless" {
+			t.Fatal("Melo needs a quality setting with 2+ options, lossless first")
+		}
+		if strings.Contains(m.Description, "BitChord") {
+			t.Fatal("Melo manifest must not mention BitChord")
+		}
 	}
 }

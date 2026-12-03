@@ -100,8 +100,14 @@ addon.example.com {
 
 ### Second domain with the Melo front end
 
-One server process, two domains. Only the page at `/` differs: the BitChord domain gets `web/index.html`, the Melo
-domain gets `web/melo.html`. Manifest, search, stream and usage routes are identical on both.
+One server process, two domains. The BitChord domain gets `web/index.html` and the BitChord manifest
+(`in.kouzu.muzo-data.bitchord`). The Melo domain gets `web/melo.html` and a Melo manifest
+(`in.kouzu.muzo-data.melo`, following [Melo's add-on spec](https://github.com/aarush-io/melo/blob/main/docs/ADDONS.md)).
+Search, stream and usage behave identically on both. Listeners add the Melo URL in **Settings → Add-ons**.
+
+The Nginx header (or `MELO_HOSTS`) now also picks the manifest, so it must be set for **every** path on the Melo
+domain (the `location /` block below does that). Melo caches manifests for 10 minutes, so after changing the
+setup, re-add the add-on in Melo or wait 10 minutes.
 
 The server shows the Melo page when **either** of these is true:
 
