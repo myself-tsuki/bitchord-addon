@@ -5,212 +5,231 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer">
 <meta name="color-scheme" content="dark">
-<meta name="theme-color" content="#000000">
+<meta name="theme-color" content="#050b08">
 <title>Melo · Lossless add-on</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Doto:wght@700&display=swap" rel="stylesheet">
 <style>
   :root {
-    color-scheme: dark;
-    --bg: #000;
-    --surface: #0d0d0f;
-    --raised: #161618;
-    --line: #ffffff17;
-    --line-strong: #ffffff29;
-    --text: #fafafa;
-    --muted: #9a9aa0;
-    --accent: #8fe3bc;
-    --accent-hi: #cbe4d8;
-    --accent-rgb: 143, 227, 188;
-    --danger: #ff9a9a;
-    --focus: var(--accent);
-    --sans: "SF Pro Display", -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
+    --ground: #050b08; --mark: #1e6b45; --paper: #0b1510; --ink: #e9f5ee; --muted: #a9c2b5;
+    --accent: #8fe3bc; --on-accent: #04140b; --danger: #ff9a9a; --ok: #8fe3bc; --focus: #8fe3bc; --sunk: #050b08;
+    --display: "Helvetica Neue", "Roboto Condensed", "Arial Black", "Arial Narrow", Inter, "Liberation Sans", Arial, sans-serif;
+    --text: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", system-ui, sans-serif;
     --mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
-    --dot: Doto, ui-monospace, monospace;
-    --t-sm: 0.875rem; --t-base: 1rem; --t-md: 1.125rem; --t-lg: 1.375rem;
-    --t-xl: clamp(2.25rem, 1.6rem + 3vw, 4rem);
-    --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 24px; --s6: 32px; --s7: 48px; --s8: 96px;
-    --r-sm: 12px; --r-md: 20px; --r-lg: 28px; --r-pill: 99px;
-    --cx-ease: cubic-bezier(.2,.7,.2,1); --cx-duration-fast: 200ms; --cx-duration-slow: 400ms;
-    --page: min(720px, calc(100% - 40px));
+    --t-xs: 12px; --t-sm: 14px; --t-base: 16px; --t-md: 18px; --t-lg: 22px; --t-xl: clamp(28px, 2vw + 20px, 40px);
+    --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 24px; --s6: 32px; --s7: 48px; --s8: 64px;
+    --border: 3px solid var(--ink);
+    --cx-ease: cubic-bezier(0.23, 1, 0.32, 1); --cx-duration-fast: 160ms; --cx-duration-slow: 250ms;
   }
-  * { box-sizing: border-box; }
-  html { background: var(--bg); -webkit-tap-highlight-color: transparent; }
-  body { margin: 0; background: var(--bg); color: var(--text); font: var(--t-base)/1.55 var(--sans); -webkit-font-smoothing: antialiased; overflow-x: hidden; }
-  a { color: var(--accent); text-underline-offset: 3px; }
-  a:hover { color: var(--accent-hi); }
-  :focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
-  .page { width: var(--page); margin-inline: auto; }
+  *, *::before, *::after { box-sizing: border-box; }
+  html { background: var(--ground); }
+  body { margin: 0; color: var(--ink); font: var(--t-base)/1.55 var(--text); -webkit-font-smoothing: antialiased; overflow-x: hidden; }
+  ::selection { background: var(--accent); color: var(--on-accent); }
+  a { color: var(--accent); text-decoration-thickness: 2px; text-underline-offset: 3px; }
+  a:hover { text-decoration-thickness: 3px; }
+  :focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
 
-  .nav { display: flex; align-items: center; justify-content: space-between; height: 72px; }
-  .brand { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; color: var(--text); text-decoration: none; }
-  .brand svg { width: 34px; height: 20px; }
-  .wordmark { font: 700 22px/1 var(--dot); letter-spacing: .06em; }
-  .nav-link { color: var(--muted); font-size: var(--t-sm); text-decoration: none; border-radius: var(--r-pill); padding: 10px 14px; min-height: 44px; display: inline-flex; align-items: center; }
-  .nav-link:hover { color: var(--text); }
+  .sign { position: relative; isolation: isolate; overflow: hidden; min-height: 100svh; display: grid; place-items: center; padding: var(--s8) var(--s4); }
+  .mark { position: absolute; inset: 0; z-index: 0; pointer-events: none; }
+  .mark svg { display: block; width: 100%; height: 100%; overflow: visible; }
+  .mark text { fill: var(--mark); font: 900 100px var(--display); font-stretch: condensed; }
+  .l { transform: translateY(0); }
+  .l[data-p="out"] { transform: translateY(var(--drop)); transition: transform 300ms cubic-bezier(0.5, 0, 0.75, 0.3); }
+  .l[data-p="pre"] { transform: translateY(calc(var(--drop) * -1)); transition: none; }
+  .l[data-p="in"] { transform: translateY(0); transition: transform 560ms cubic-bezier(0.2, 1.1, 0.36, 1); }
 
-  header.hero { padding-block: var(--s7) var(--s6); }
-  .pill { display: inline-flex; align-items: center; gap: var(--s2); border: 1px solid var(--line-strong); border-radius: var(--r-pill); padding: 6px 14px; font-size: var(--t-sm); color: var(--text); margin: 0 0 var(--s5); }
-  .pill b { color: var(--accent); font-weight: 600; }
-  h1 { font-size: var(--t-xl); line-height: 1.05; letter-spacing: -.035em; font-weight: 700; margin: 0 0 var(--s4); text-wrap: balance; }
-  .lede { color: var(--muted); font-size: var(--t-md); max-width: 58ch; margin: 0; text-wrap: pretty; }
-  .quality { display: flex; flex-wrap: wrap; gap: var(--s2); list-style: none; padding: 0; margin: var(--s5) 0 0; }
-  .quality li { border: 1px solid var(--line); background: var(--surface); border-radius: var(--r-pill); padding: 8px 16px; font-size: var(--t-sm); color: var(--muted); }
-  .quality li.on { color: #000; background: var(--accent); border-color: var(--accent); font-weight: 600; }
+  .card { position: relative; z-index: 2; width: min(520px, 100%); background: var(--paper); border: var(--border); padding: var(--s6) clamp(20px, 3vw, 40px) var(--s5); }
+  .brand { display: flex; justify-content: space-between; gap: var(--s3); font-size: var(--t-xs); font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; margin: 0 0 var(--s5); }
+  .brand a { color: var(--ink); display: inline-flex; align-items: center; min-height: 44px; }
+  h1 { margin: 0; font-size: var(--t-xl); line-height: 1; font-weight: 800; letter-spacing: -0.02em; text-transform: uppercase; color: var(--accent); text-wrap: balance; }
+  .lede { margin: var(--s3) 0 0; color: var(--muted); max-width: 46ch; text-wrap: pretty; }
 
-  main { padding-bottom: var(--s7); }
-  .steps { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s4); }
-  .step { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg); padding: var(--s6); transition: border-color var(--cx-duration-slow) var(--cx-ease); }
-  .step.live { border-color: rgba(var(--accent-rgb), .55); background: linear-gradient(180deg, rgba(var(--accent-rgb), .08), var(--surface) 60%); }
-  .step-head { display: flex; align-items: center; gap: var(--s3); margin-bottom: var(--s4); }
-  .num { flex: none; width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; font: 700 var(--t-sm)/1 var(--dot); border: 1px solid var(--line-strong); color: var(--muted); }
-  .step.live .num { border-color: var(--accent); color: var(--accent); }
-  .step.done .num { background: var(--accent); border-color: var(--accent); color: #000; }
-  h2 { font-size: var(--t-lg); line-height: 1.2; letter-spacing: -.02em; margin: 0; font-weight: 650; }
-  .hint { color: var(--muted); font-size: var(--t-base); margin: var(--s3) 0 0; max-width: 62ch; text-wrap: pretty; }
-
-  .field { display: flex; border: 1px solid var(--line-strong); border-radius: var(--r-md); background: var(--bg); transition: border-color var(--cx-duration-fast) var(--cx-ease); }
-  .field:focus-within { border-color: var(--accent); }
+  .group { margin-top: var(--s5); }
+  .field { display: flex; border: var(--border); background: var(--sunk); transition: box-shadow var(--cx-duration-fast) ease; }
+  .field:focus-within { box-shadow: 0 0 0 3px var(--paper), 0 0 0 6px var(--accent); }
   .field.invalid { border-color: var(--danger); }
-  .field input { flex: 1; min-width: 0; font: var(--t-base)/1.4 var(--mono); color: var(--text); background: transparent; border: 0; padding: 0 var(--s4); min-height: 52px; border-radius: var(--r-md) 0 0 var(--r-md); }
-  .field input::placeholder { color: #8a8a90; }
-  .field input:focus-visible { outline: none; }
-  .field:has(input:focus-visible) { outline: 2px solid var(--focus); outline-offset: 3px; }
-  .reveal { flex: none; min-width: 72px; min-height: 52px; border: 0; border-left: 1px solid var(--line); background: transparent; color: var(--muted); font: 600 var(--t-sm)/1 var(--sans); cursor: pointer; border-radius: 0 var(--r-md) var(--r-md) 0; }
-  .reveal:hover { color: var(--text); }
-  #key-msg { font-size: var(--t-sm); margin: var(--s2) 0 0; color: var(--accent); }
-  #key-msg:empty, #status:empty { display: none; }
-  #key-msg.bad { color: var(--danger); }
+  .field input:focus-visible { outline: 3px solid var(--focus); outline-offset: 4px; }
+  .field > label { flex: 1; min-width: 0; padding: 10px 14px 8px; cursor: text; }
+  .cap { display: block; font-size: var(--t-xs); font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; line-height: 1.2; }
+  .field input { display: block; width: 100%; margin-top: 4px; padding: 0; border: 0; background: transparent; color: var(--ink); font: 600 var(--t-base)/1.4 var(--mono); min-height: 28px; border-radius: 0; }
+  .field input::placeholder { color: var(--muted); opacity: 0.8; }
+  .reveal { flex: none; min-width: 72px; border: 0; border-left: var(--border); background: transparent; color: var(--ink); font: 700 var(--t-xs)/1 var(--text); letter-spacing: 0.08em; text-transform: uppercase; cursor: pointer; }
+  .reveal:hover { background: var(--paper); }
+  .reveal:focus-visible { outline-offset: -6px; }
 
-  .url { background: var(--bg); border: 1px solid var(--line-strong); border-radius: var(--r-md); padding: var(--s4); font: var(--t-sm)/1.5 var(--mono); word-break: break-all; color: var(--accent); min-height: 52px; display: block; }
-  .url.empty { color: var(--muted); font-family: var(--sans); }
+  .msg { margin: var(--s2) 0 0; font-size: var(--t-sm); font-weight: 600; display: flex; gap: var(--s2); align-items: baseline; }
+  .msg:empty { display: none; }
+  .msg.bad { color: var(--danger); } .msg.ok { color: var(--ok); }
+  .msg.bad::before { content: "!"; flex: none; width: 16px; height: 16px; background: var(--danger); color: var(--on-accent); font-size: var(--t-xs); line-height: 16px; text-align: center; }
+  .msg.ok::before { content: "✓"; flex: none; }
 
-  .actions { display: flex; flex-wrap: wrap; gap: var(--s3); margin-top: var(--s4); }
-  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 9px; height: 46px; padding: 0 22px; border-radius: var(--r-pill); font: 600 15px/1 var(--sans); letter-spacing: -.01em; cursor: pointer; transition: background-color var(--cx-duration-fast) var(--cx-ease), box-shadow var(--cx-duration-fast) var(--cx-ease), border-color var(--cx-duration-fast) var(--cx-ease); }
-  .btn-primary { color: #000; border: 0; background: linear-gradient(#fff, #e6e6e6); box-shadow: 0 0 0 1px #fff3, 0 10px 40px -10px rgba(var(--accent-rgb), .7); }
-  .btn-primary:hover { box-shadow: 0 0 0 1px #ffffff4d, 0 14px 50px -8px rgba(var(--accent-rgb), .9); }
-  .btn-primary:active { background: #dcdcdc; }
-  .btn-primary:disabled { background: var(--raised); color: var(--muted); box-shadow: none; cursor: not-allowed; }
-  .btn-ghost { color: var(--text); border: 1px solid var(--line-strong); background: #ffffff08; }
-  .btn-ghost:hover { background: #ffffff14; border-color: #ffffff47; }
-  .btn[aria-busy="true"] { color: var(--muted); }
+  .link { appearance: none; border: 0; background: none; padding: var(--s2) 0; min-height: 44px; color: var(--ink); font: 700 var(--t-xs)/1 var(--text); letter-spacing: 0.08em; text-transform: uppercase; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; cursor: pointer; }
+  .link:hover { text-decoration-thickness: 3px; }
+  .link[aria-busy="true"] { cursor: progress; color: var(--muted); }
 
-  #status { margin: var(--s3) 0 0; font-size: var(--t-sm); }
-  #status.ok { color: var(--accent); } #status.bad { color: var(--danger); }
-  .meter { margin-top: var(--s3); max-width: 420px; }
+  .meter { margin-top: var(--s2); }
   .meter[hidden] { display: none; }
-  .meter-bar { height: 6px; border-radius: var(--r-pill); background: var(--raised); overflow: hidden; }
-  .meter-fill { height: 100%; width: 0; border-radius: inherit; background: var(--accent); transition: width var(--cx-duration-slow) var(--cx-ease); }
-  .meter-fill.low { background: var(--danger); }
-  .meter-text { display: flex; justify-content: space-between; font-size: var(--t-sm); color: var(--muted); margin-top: var(--s2); font-variant-numeric: tabular-nums; }
+  .bar { height: 10px; border: 2px solid var(--ink); background: var(--sunk); }
+  .fill { height: 100%; width: 0; background: var(--accent); transition: width var(--cx-duration-slow) var(--cx-ease); }
+  .meter-text { display: flex; justify-content: space-between; margin-top: var(--s1); font-size: var(--t-xs); font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; font-variant-numeric: tabular-nums; }
 
-  .install { margin: 0; padding-left: 1.25em; color: var(--muted); display: grid; gap: var(--s2); }
-  .install strong { color: var(--text); font-weight: 600; }
+  .url { display: block; margin-top: var(--s2); border: var(--border); border-bottom: 0; padding: var(--s3) 14px; font: var(--t-sm)/1.5 var(--mono); word-break: break-all; min-height: 52px; background: var(--sunk); color: var(--accent); }
+  .url.empty { font-family: var(--text); color: var(--muted); }
+  .btn { position: relative; display: block; width: 100%; min-height: 60px; border: var(--border); background: var(--accent); color: var(--on-accent); font: 800 var(--t-lg)/1 var(--text); letter-spacing: 0.01em; text-transform: uppercase; cursor: pointer; overflow: hidden; border-radius: 0; }
+  .btn::before { content: ""; position: absolute; inset: 0; background: var(--ink); clip-path: inset(100% 0 0 0); transition: clip-path var(--cx-duration-slow) var(--cx-ease); }
+  .btn span { position: relative; }
+  .btn:focus-visible { outline-offset: 4px; }
+  .btn:active:not(:disabled) { transform: translateY(2px); }
+  .btn:disabled { background: var(--paper); color: var(--muted); cursor: not-allowed; border-style: dashed; }
+  @media (hover: hover) and (pointer: fine) { .btn:hover:not(:disabled)::before { clip-path: inset(0 0 0 0); } }
+  .hint { margin: var(--s2) 0 0; font-size: var(--t-base); color: var(--muted); text-wrap: pretty; }
 
-  footer { border-top: 1px solid var(--line); padding-block: var(--s5) var(--s7); color: var(--muted); font-size: var(--t-sm); }
-  footer p { margin: 0 0 var(--s2); max-width: 64ch; }
-  footer .wordmark { font-size: 16px; color: var(--text); display: inline-block; margin-bottom: var(--s3); }
+  .steps-title { margin: var(--s5) 0 0; padding: var(--s4) 0 0; border-top: var(--border); font-size: var(--t-md); font-weight: 800; text-transform: uppercase; letter-spacing: -0.005em; }
+  .steps { margin: var(--s2) 0 0; padding: 0; list-style: none; counter-reset: s; display: grid; gap: var(--s2); font-size: var(--t-base); color: var(--muted); }
+  .steps strong { color: var(--ink); }
+  .steps li { counter-increment: s; display: grid; grid-template-columns: 24px 1fr; }
+  .steps li::before { content: counter(s); font-weight: 800; color: var(--accent); }
 
-  @media (max-width: 520px) {
-    .step { padding: var(--s5); border-radius: var(--r-md); }
-    .actions .btn { flex: 1 1 100%; }
-    .btn { height: 48px; }
+  footer { padding: var(--s5) var(--s4) var(--s6); text-align: center; font-size: var(--t-sm); color: var(--muted); }
+  footer p { margin: 0 auto var(--s1); max-width: 60ch; }
+
+  @media (max-width: 1023px) {
+    .sign { display: flex; flex-direction: column; align-items: stretch; min-height: auto; padding: 0 var(--s4) var(--s6); }
+    .mark { position: relative; inset: auto; margin: 0 calc(var(--s4) * -1); height: var(--mark-h, 46vw); }
+    .card { margin: -28px auto 0; }
   }
+  @media (max-width: 420px) { .btn { font-size: var(--t-md); } }
   @media (prefers-reduced-motion: reduce) {
-    *, *::before, *::after { transition-duration: 1ms !important; }
+    .l, .l[data-p], .fill, .btn::before, .field { transition: none !important; }
+    .l[data-p] { transform: none !important; }
   }
 </style>
 </head>
 <body>
-<header class="page">
-  <div class="nav">
-    <a class="brand" href="https://melo.aarushsagar.com/" rel="noreferrer" aria-label="Melo website">
-      <svg viewBox="0 0 34 20" aria-hidden="true"><path d="M2 10h2M7 6v8M12 2v16M17 5v10M22 8v4M27 4v12M32 9v2" stroke="#8fe3bc" stroke-width="2.4" stroke-linecap="round" fill="none"/></svg>
-      <span class="wordmark">MELO</span>
-    </a>
-    <a class="nav-link" href="https://melo.aarushsagar.com/" rel="noreferrer">Get Melo</a>
-  </div>
-  <div class="hero">
-    <p class="pill"><b>Add-on</b> Muzo Data · lossless</p>
-    <h1>Lossless sound, straight into Melo.</h1>
-    <p class="lede">Search and play FLAC up to 24-bit, or AAC 256&nbsp;kbps, from <a href="https://data.kouzu.in" rel="noreferrer">Muzo Data</a> with your own API key. Searches use your quota (0.25 credit each); playback streams straight from the Muzo CDN and costs nothing.</p>
-    <ul class="quality" aria-label="Qualities you can pick">
-      <li>High · AAC 256&nbsp;kbps</li>
-      <li class="on">Lossless · FLAC 24-bit</li>
-    </ul>
-  </div>
-</header>
+<main>
+  <section class="sign" aria-labelledby="title">
+    <div class="mark" id="mark" aria-hidden="true"></div>
+    <div class="card">
+      <p class="brand"><span>Muzo Data add-on</span><a href="https://melo.aarushsagar.com/" rel="noreferrer">Get Melo</a></p>
+      <h1 id="title">Lossless, straight into Melo</h1>
+      <p class="lede">Search and play FLAC up to 24-bit, or AAC 256&nbsp;kbps, from <a href="https://data.kouzu.in" rel="noreferrer">Muzo Data</a> with your own API key. Searches cost 0.25 credit each; playback streams straight from the Muzo CDN for free.</p>
 
-<main class="page">
-  <ol class="steps">
-    <li class="step live" id="s1">
-      <div class="step-head"><span class="num" aria-hidden="true">1</span><h2><label for="key">Paste your Muzo Data key</label></h2></div>
-      <div class="field" id="field">
-        <input id="key" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="muzo_live_…" aria-describedby="key-msg key-help">
-        <button class="reveal" id="reveal" type="button" aria-controls="key" aria-pressed="false">Show</button>
+      <div class="group">
+        <div class="field" id="field">
+          <label for="key"><span class="cap">Your Muzo Data API key</span>
+            <input id="key" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="muzo_live_…" aria-describedby="key-msg key-help"></label>
+          <button class="reveal" id="reveal" type="button" aria-controls="key" aria-pressed="false">Show</button>
+        </div>
+        <p class="msg" id="key-msg" aria-live="polite"></p>
+        <p class="hint" id="key-help">No key yet? Create one free in the <a href="https://data.kouzu.in/console" rel="noreferrer">Muzo Data console</a>. Your key isn't saved anywhere, on this page or on the server.</p>
+        <button class="link" id="check" type="button">Check key and quota</button>
+        <p class="msg" id="status" role="status" aria-live="polite"></p>
+        <div class="meter" id="meter" hidden>
+          <div class="bar"><div class="fill" id="meter-fill"></div></div>
+          <div class="meter-text"><span id="meter-left"></span><span id="meter-tier"></span></div>
+        </div>
       </div>
-      <p id="key-msg" aria-live="polite"></p>
-      <div class="actions">
-        <button class="btn btn-ghost" id="check" type="button">Check key and quota</button>
-      </div>
-      <p id="status" role="status" aria-live="polite"></p>
-      <div class="meter" id="meter" hidden>
-        <div class="meter-bar"><div class="meter-fill" id="meter-fill"></div></div>
-        <div class="meter-text"><span id="meter-left"></span><span id="meter-tier"></span></div>
-      </div>
-      <p class="hint" id="key-help">No key yet? Create one free in the <a href="https://data.kouzu.in/console" rel="noreferrer">Muzo Data console</a>. Your key isn't saved anywhere, on this page or on the server.</p>
-    </li>
 
-    <li class="step" id="s2">
-      <div class="step-head"><span class="num" aria-hidden="true">2</span><h2 id="url-label">Copy your add-on URL</h2></div>
-      <output id="out" class="url empty" for="key" aria-labelledby="url-label">Appears here once your key is in.</output>
-      <div class="actions">
-        <button class="btn btn-primary" id="copy" type="button" disabled>Copy add-on URL</button>
+      <div class="group">
+        <span class="cap" id="url-label">Your add-on URL</span>
+        <output id="out" class="url empty" for="key" aria-labelledby="url-label">Appears here once your key is in.</output>
+        <button class="btn" id="copy" type="button" disabled><span id="copy-label">Copy add-on URL</span></button>
+        <p class="hint">It contains your key, so keep it private. If it leaks, roll the key in the Muzo console and copy a new URL.</p>
       </div>
-      <p class="hint">It contains your key, so keep it private. If it leaks, roll the key in the Muzo console and copy a new URL.</p>
-    </li>
 
-    <li class="step" id="s3">
-      <div class="step-head"><span class="num" aria-hidden="true">3</span><h2>Add it in Melo</h2></div>
-      <ol class="install">
-        <li>In Melo, open <strong>Settings → Add-ons</strong> and paste the URL. Melo reads the add-on and shows it.</li>
-        <li>Pick <strong>Lossless</strong> (FLAC) or <strong>High</strong> (AAC) in the add-on's quality picker.</li>
-        <li>Optional: turn on <strong>Direct Source Stream</strong> and set streaming quality to <strong>Lossless</strong>, so YouTube Music and Spotify tracks play in lossless from this add-on.</li>
+      <h2 class="steps-title" id="add-title">Add it in Melo</h2>
+      <ol class="steps" aria-labelledby="add-title">
+        <li><span>Open <strong>Settings → Add-ons</strong> and paste the URL. Melo reads the add-on and shows it.</span></li>
+        <li><span>Pick <strong>Lossless</strong> (FLAC) or <strong>High</strong> (AAC) in the add-on's quality picker.</span></li>
+        <li><span>Optional: turn on <strong>Direct Source Stream</strong> and set streaming quality to <strong>Lossless</strong>, so YouTube Music and Spotify tracks play lossless from this add-on.</span></li>
       </ol>
-    </li>
-  </ol>
+    </div>
+  </section>
 </main>
-
-<footer class="page">
-  <span class="wordmark" aria-hidden="true">MELO</span>
+<footer>
   <p>Audio plays directly from the Muzo Data CDN; this add-on only finds the track and hands Melo its link.</p>
   <p>Not affiliated with Muzo Data, Spotify, YouTube or Google.</p>
 </footer>
 
 <script>
+(() => {
   const $ = (id) => document.getElementById(id);
-  const keyEl = $("key"), field = $("field"), msg = $("key-msg"), out = $("out"), copyBtn = $("copy");
-  const status = $("status"), checkBtn = $("check"), meter = $("meter");
+  const keyEl = $("key"), field = $("field"), msg = $("key-msg"), out = $("out"), copyBtn = $("copy"), copyLabel = $("copy-label");
+  const status = $("status"), checkBtn = $("check"), meter = $("meter"), markEl = $("mark");
   const valid = (k) => /^muzo_[A-Za-z0-9_]{8,200}$/.test(k);
   const addonUrl = (k) => location.origin + "/" + k + "/manifest.json";
-  const say = (text, cls) => { status.textContent = text; status.className = cls || ""; };
+  const say = (el, text, cls) => { el.textContent = text; el.className = "msg" + (cls ? " " + cls : ""); };
+
+  // Wordmark: SVG text measured on a canvas, scaled to the full width, letters set one by one so they can drop.
+  const BRAND = ["MUZO", "MELO"], DONE = ["READY", "TO PLAY"], CAP = 72, NS = "http://www.w3.org/2000/svg";
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+  const ctx = document.createElement("canvas").getContext("2d");
+  const font = getComputedStyle(document.documentElement).getPropertyValue("--display");
+  ctx.font = "900 100px " + font;
+  const measure = (s) => ctx.measureText(s).width;
+  let word = BRAND, svg = null, busy = false;
+
+  function draw(lines) {
+    const narrow = innerWidth < 1024, w = markEl.clientWidth || innerWidth, pad = Math.max(12, w * 0.012);
+    const sx = (w - 2 * pad) / Math.max(...lines.map(measure));
+    let sy = sx * 1.25;
+    let h = narrow ? 0 : markEl.clientHeight;
+    if (narrow) { h = lines.length * CAP * sy * 1.06 + pad; markEl.style.setProperty("--mark-h", h + "px"); }
+    else sy = Math.min(sy, (h - 2 * pad) / (lines.length * CAP * 1.02));
+    const cap = CAP * sy, last = narrow ? (lines.length - 1) * cap * 1.06 + pad : h - cap * 0.86;
+    svg = document.createElementNS(NS, "svg");
+    svg.setAttribute("viewBox", "0 0 " + w + " " + h);
+    lines.forEach((t, i) => {
+      const y = lines.length === 1 ? pad : pad + ((last - pad) * i) / (lines.length - 1);
+      const g = document.createElementNS(NS, "g");
+      g.setAttribute("transform", "translate(" + (w - measure(t) * sx) / 2 + "," + y + ") scale(" + sx + "," + sy + ")");
+      const clip = document.createElementNS(NS, "clipPath"), r = document.createElementNS(NS, "rect"), id = "c" + i + Math.random().toString(36).slice(2, 6);
+      clip.id = id; r.setAttribute("x", -20); r.setAttribute("y", -CAP * 0.3); r.setAttribute("width", measure(t) + 40); r.setAttribute("height", CAP * 1.45);
+      clip.append(r); g.append(clip);
+      const inner = document.createElementNS(NS, "g"); inner.setAttribute("clip-path", "url(#" + id + ")");
+      for (let k = 0; k < t.length; k++) {
+        if (t[k] === " ") continue;
+        const tx = document.createElementNS(NS, "text");
+        tx.setAttribute("x", k ? measure(t.slice(0, k + 1)) - measure(t[k]) : 0); tx.setAttribute("y", CAP);
+        tx.setAttribute("class", "l"); tx.style.setProperty("--drop", CAP * 1.5 + "px"); tx.textContent = t[k];
+        inner.append(tx);
+      }
+      g.append(inner); svg.append(g);
+    });
+    markEl.replaceChildren(svg);
+  }
+
+  function swap(next) {
+    if (next === word || busy) return;
+    word = next;
+    if (reduced.matches || !svg) { draw(word); return; }
+    busy = true;
+    const old = [...svg.querySelectorAll(".l")];
+    old.forEach((l, i) => setTimeout(() => (l.dataset.p = "out"), i * Math.min(24, 260 / old.length)));
+    setTimeout(() => {
+      draw(word);
+      const fresh = [...svg.querySelectorAll(".l")];
+      fresh.forEach((l) => (l.dataset.p = "pre"));
+      svg.getBoundingClientRect();
+      fresh.forEach((l, i) => setTimeout(() => (l.dataset.p = "in"), i * Math.min(40, 420 / fresh.length)));
+      setTimeout(() => { busy = false; const want = valid(keyEl.value.trim()) ? DONE : BRAND; if (want !== word) swap(want); }, 600 + fresh.length * 40);
+    }, 300 + old.length * 24);
+  }
+
+  let rz; addEventListener("resize", () => { clearTimeout(rz); rz = setTimeout(() => !busy && draw(word), 120); });
+  (document.fonts ? document.fonts.ready : Promise.resolve()).then(() => draw(word));
+  draw(word);
 
   function render() {
-    const k = keyEl.value.trim();
-    const ok = valid(k);
+    const k = keyEl.value.trim(), ok = valid(k);
     field.classList.toggle("invalid", !!k && !ok);
     keyEl.setAttribute("aria-invalid", String(!!k && !ok));
-    msg.className = k && !ok ? "bad" : "";
-    msg.textContent = !k ? "" : ok ? "Looks like a Muzo key." : "That doesn't look like a Muzo key. It starts with muzo_live_.";
+    say(msg, !k ? "" : ok ? "Looks like a Muzo key." : "That doesn't look like a Muzo key. It starts with muzo_live_.", k ? (ok ? "ok" : "bad") : "");
     out.textContent = ok ? addonUrl(k) : "Appears here once your key is in.";
     out.classList.toggle("empty", !ok);
     copyBtn.disabled = !ok;
-    $("s1").className = "step " + (ok ? "done" : "live");
-    $("s2").className = "step" + (ok ? " live" : "");
+    swap(ok ? DONE : BRAND);
   }
 
-  keyEl.addEventListener("input", () => { say(""); meter.hidden = true; copyBtn.textContent = "Copy add-on URL"; render(); });
+  keyEl.addEventListener("input", () => { say(status, ""); meter.hidden = true; copyLabel.textContent = "Copy add-on URL"; render(); });
   $("reveal").addEventListener("click", (e) => {
     const show = keyEl.type === "password";
     keyEl.type = show ? "text" : "password";
@@ -221,42 +240,39 @@
   copyBtn.addEventListener("click", async () => {
     try {
       await navigator.clipboard.writeText(out.textContent);
-      copyBtn.textContent = "Copied";
-      $("s2").className = "step done"; $("s3").className = "step live";
+      copyLabel.textContent = "Copied";
     } catch {
       const r = document.createRange(); r.selectNodeContents(out);
       const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r);
-      say("Couldn't copy automatically. The URL is selected: press Ctrl+C or ⌘C.", "bad");
+      say(status, "Couldn't copy automatically. The URL is selected: press Ctrl+C or ⌘C.", "bad");
     }
   });
 
   checkBtn.addEventListener("click", async () => {
     const k = keyEl.value.trim();
-    if (!valid(k)) { say("Paste a valid key first.", "bad"); keyEl.focus(); return; }
+    if (!valid(k)) { say(status, "Paste a valid key first.", "bad"); keyEl.focus(); return; }
     checkBtn.setAttribute("aria-busy", "true"); checkBtn.textContent = "Checking…";
-    say(""); meter.hidden = true;
+    say(status, ""); meter.hidden = true;
     try {
       const r = await fetch("/" + k + "/usage", { cache: "no-store", referrerPolicy: "no-referrer" });
       const d = await r.json().catch(() => ({}));
-      if (!r.ok) { say(d.error || ("Muzo Data answered " + r.status + "."), "bad"); return; }
+      if (!r.ok) { say(status, d.error || ("Muzo Data answered " + r.status + "."), "bad"); return; }
       const rem = d.remainingToday, lim = d.dailyLimit;
       if (rem != null && lim) {
         const left = Math.max(0, Number(rem));
         $("meter-fill").style.width = Math.min(100, (left / lim) * 100) + "%";
-        $("meter-fill").classList.toggle("low", left / lim < 0.1);
         $("meter-left").textContent = left + " / " + lim + " left today";
         $("meter-tier").textContent = d.tier || "";
         meter.hidden = false;
-        say(left > 0 ? "Key works." : "Key works, but today's search quota is used up. It resets at 00:00 UTC; playback keeps working.", left > 0 ? "ok" : "bad");
-      } else {
-        say("Key works.", "ok");
-      }
+        say(status, left > 0 ? "Key works." : "Key works, but today's search quota is used up. It resets at 00:00 UTC; playback keeps working.", left > 0 ? "ok" : "bad");
+      } else say(status, "Key works.", "ok");
     } catch {
-      say("Couldn't reach the add-on server. Try again.", "bad");
+      say(status, "Couldn't reach the add-on server. Try again.", "bad");
     } finally {
       checkBtn.removeAttribute("aria-busy"); checkBtn.textContent = "Check key and quota";
     }
   });
+})();
 </script>
 </body>
 </html>
