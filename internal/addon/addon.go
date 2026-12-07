@@ -9,6 +9,7 @@
 // Routes (GET; HEAD where it makes sense):
 //
 //	/                               landing page that builds the addon URL
+//	/assets/fonts/<name>.woff2      the page's self-hosted display face
 //	/health                         liveness check, no key
 //	/<key>  /<key>/manifest.json    BitChord manifest
 //	/<key>/search?q=&quality=       BitChord search  (Muzo /api/v1/ytm/search, 0.25 credit)
@@ -21,7 +22,7 @@ package addon
 
 import (
 	"bytes"
-	_ "embed"
+	"embed"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -81,6 +82,20 @@ var landingHTML []byte
 //go:embed web/melo.html
 var meloHTML []byte
 
+// fontFS holds the self-hosted display face (Archivo, SIL OFL 1.1; see
+// web/fonts/OFL.txt) served from /assets/fonts/. Both landing pages are
+// embedded single files with no asset pipeline, so the binary serves the
+// WOFF2 subsets itself instead of calling out to a font CDN.
+//
+//go:embed web/fonts/archivo-latin.woff2 web/fonts/archivo-latin-ext.woff2
+var fontFS embed.FS
+
+// fontAssets maps the request path suffix to its embedded file.
+var fontAssets = map[string]string{
+	"archivo-latin.woff2":     "web/fonts/archivo-latin.woff2",
+	"archivo-latin-ext.woff2": "web/fonts/archivo-latin-ext.woff2",
+}
+
 // FrontendHeader lets the reverse proxy choose the landing page per domain
 // (Nginx: proxy_set_header X-Addon-Frontend melo;).
 const FrontendHeader = "X-Addon-Frontend"
@@ -110,6 +125,33 @@ func New() *Server {
 		MeloHosts: ParseHosts(os.Getenv("MELO_HOSTS")),
 		cache:     newTTLCache(500, 10*time.Minute),
 	}
+}
+
+// serveFont serves one embedded WOFF2 subset. The names are fixed and the
+// bytes ship with the binary, so the response is immutable and long-cached.
+func (s *Server) serveFont(w http.ResponseWriter, r *http.Request, name string) {
+	path, ok := fontAssets[name]
+	if !ok {
+		writeError(w, 404, "Not found", nil)
+		return
+	}
+	b, err := fontFS.ReadFile(path)
+	if err != nil {
+		writeError(w, 404, "Not found", nil)
+		return
+	}
+	h := w.Header()
+	h.Set("Content-Type", "font/woff2")
+	h.Set("Cache-Control", "public, max-age=31536000, immutable")
+	// Fonts are fetched in CORS mode even same-origin, so the page cannot use
+	// the face without this header (e.g. when served through a proxy or preview).
+	h.Set("Access-Control-Allow-Origin", "*")
+	h.Set("Content-Length", strconv.Itoa(len(b)))
+	if r.Method == http.MethodHead {
+		w.WriteHeader(200)
+		return
+	}
+	_, _ = w.Write(b)
 }
 
 // ParseHosts turns "melo.example.com, www.melo.example.com" into a set.
@@ -793,6 +835,10 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	if len(parts) == 1 && parts[0] == "health" {
 		writeJSON(w, 200, map[string]any{"ok": true, "version": Version}, nil)
+		return
+	}
+	if len(parts) == 3 && parts[0] == "assets" && parts[1] == "fonts" {
+		s.serveFont(w, r, parts[2])
 		return
 	}
 

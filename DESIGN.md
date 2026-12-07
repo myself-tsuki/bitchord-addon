@@ -1,29 +1,52 @@
 # Landing pages: BitChord and Melo
 
-Concept: a shop sign for your music. The brand name (MUZO, then BITCHORD or MELO) fills the screen edge to edge in heavy condensed capitals, cropped by the bottom edge. One hard-bordered card sits on top with the only job on the page: paste a Muzo key, copy the add-on URL. When the key is valid, the wordmark letters drop out and READY drops in.
+Concept: **a master tape box.** Each page is the printed carton a studio master arrives in. The carton fills the first viewport, its spine carries the name, and a pasted-on spec label is the working form: the listener's Muzo key goes in as the reel's TITLE, the add-on URL comes out as the SOURCE line they copy. A red grease-pencil MASTER / DO NOT COPY stamp presses onto the label when the key reads as a Muzo key, so the page says "this is yours alone" in its own material instead of a warning sentence.
 
-Port of the redesign skill's Wordmark Newsletter Signup into plain HTML/CSS/JS, because both pages are embedded in the Go binary with no build step.
+Both pages are one system in two liveries. They are plain HTML/CSS/JS, embedded into the Go binary with `go:embed`, no build step and no external requests.
+
+Replaces the earlier wordmark-sign direction (heavy condensed name across the field, pink/mint). That look is retired; do not reintroduce it.
 
 ## Colour (semantic tokens)
-BitChord, Apple Music pink, light:
-- --ground #ffe1e7 (field)   --mark #fa2d48 (wordmark, Apple Music red-pink)
-- --paper #ffffff (card)     --ink #1d0a10 (text, borders; 18:1 on paper)
-- --accent #d1123a (button, focus; white on it 5.4:1)  --on-accent #ffffff
-- --muted #5c3a43 (secondary text, 9:1 on paper)  --danger #b00020 + icon
-Melo, mint green on black, dark:
-- --ground #050b08  --mark #1e6b45  --paper #0b1510  --ink #e9f5ee (15:1)
-- --accent #8fe3bc (button, focus; #04140b on it 12:1)  --muted #a9c2b5 (9:1)  --danger #ff9a9a
+
+One committed carton colour owns each page; the label is the only light surface, and the accent appears on the spine name, the step numbers and the selection.
+
+BitChord — cobalt board:
+- `--carton` #15338f, `--carton-deep` #0d2366, `--carton-edge` #091845
+- `--on-carton` #eef1fb (12.9:1 on the carton), `--on-carton-dim` #b9c4e8 (7.4:1)
+- `--label` #f2f0e6, `--label-cell` #e7e4d6, `--label-rule` #c3c0b1
+- `--ink` #16170f (16.8:1 on the label), `--ink-dim` #55564a (7.2:1)
+- `--leader` #e8a33d (accent, 7.6:1 on the carton), `--stamp` #c01622, `--ok` #1c5c38
+
+Melo — magnetic-oxide board:
+- `--carton` #4a2c17, `--carton-deep` #35200f, `--carton-edge` #1f1208
+- `--on-carton` #f6efe6 (11.2:1), `--on-carton-dim` #d4bda6 (7.3:1)
+- `--label` #f4f1e8, `--label-cell` #e8e4d7, `--label-rule` #c5c0ae
+- `--ink` #15170f, `--ink-dim` #52564a
+- `--leader` #3fae71 (accent), `--stamp` #b3121f, `--ok` #1c5c38
+
+Every text pair is at least 4.5:1, placeholders included (#5d5f52 / #5b5f52 on the label).
 
 ## Type
-- Display (wordmark only): heavy condensed system stack, SVG text scaled to width.
-- Text: system UI stack. Scale 12 / 14 / 16 / 18 / 22 / clamp(28px, 2vw+20px, 40px) headline.
-- Mono for the key and the URL. Caps labels at +0.08em only on short field labels.
+
+- One family: **Archivo** (SIL OFL 1.1), self-hosted, two WOFF2 subsets in `web/fonts/`, served by the binary from `assets/fonts/` with a one-year immutable cache and `Access-Control-Allow-Origin` (fonts load in CORS mode even same-origin). Weights 400 and 700 from one variable file; `font-display: swap` with a Helvetica fallback close in metrics.
+- Mono (`ui-monospace` stack) only where the text is real data: the key, the add-on URL, the quota numbers. Never as decoration.
+- Scale: 12.5 (printed cell captions, caps +0.14em) / 14 / 16 body / 17 running text / 19 / clamp 20–26 / clamp 34–56 title / clamp 42–88 spine.
+- Headline 0.96 line-height at -0.03em; body 1.55–1.6 at tracking 0, measure under 68ch.
 
 ## Space, radius, elevation
-4 px base: 4 8 12 16 24 32 48 64. Radius 0 everywhere (hard sign edges). Elevation is a 3 px ink border, never a shadow.
+
+4 px base: 4 8 12 16 24 32 48 72. Radius 0 everywhere except the circular stamp — a printed carton has square corners. Elevation is printed rules and one soft shadow where the label sits on the board; no shadows anywhere else, no hard offset blocks.
+
+## Layout
+
+Desktop: the carton is a two-column grid, a 15rem spine (name set vertically, reel mark above, master line below) beside the face, where the headline, lede, printed spec strip and the label stack. The label is capped at 40rem. Phone (under 60rem): one column, the spine turns horizontal at the top edge, the label fills the width, the stamp shrinks and tucks to its corner.
+
+The facts sit in a printed spec strip (FORMAT / FALLBACK / PER SEARCH / PER PLAY) divided by rules, not in cards. The steps are a numbered track list on the carton's back panel.
 
 ## Motion
-Letter drop on valid key (300 ms out, 560 ms in, staggered), button fill wipe on hover, 160 ms state colours. No continuous animation. Reduced motion: swap the word without movement.
+
+One authored moment: the stamp presses on when the key becomes valid (220 ms, opacity with scale 1.15 → 1, `cubic-bezier(0.16, 0.84, 0.28, 1)`). Everything else is a 160 ms colour change on hover and a 320 ms quota-gauge fill. No continuous animation, no entrance animation, no hover lift. Under `prefers-reduced-motion: reduce` the stamp appears without movement and the transitions are off; all content is visible at rest.
 
 ## Not doing
-No glow, scanlines, grid backgrounds or gradients; no rounded cards with soft shadows; no 01/02/03 badges on every block.
+
+No centred hero with two buttons, no feature cards, no icon tiles, no stat strip, no FAQ. No tracked all-caps eyebrow above the headline. No gradient text, no glass, no neon on near-black, no decorative mono. No system face as the display voice. No 01/02/03 except on the track list, where the steps really are ordered.

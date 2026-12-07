@@ -4,8 +4,9 @@ A [BitChord](https://bitchord.kushagrasingh.in/docs) addon that searches and str
 [Muzo Data](https://data.kouzu.in). **Each listener brings their own Muzo Data API key**, so they only ever spend
 their own quota. The server stores nothing: no database, no accounts, no logins.
 
-The backend is a single Go binary (standard library only) with the sci-fi key-entry page embedded. It runs as a
-normal long-lived server on a VPS or in Docker.
+The backend is a single Go binary (standard library only) with the key-entry pages embedded. It runs as a
+normal long-lived server on a VPS or in Docker. The landing pages' design system is documented in
+[DESIGN.md](DESIGN.md); product facts live in [PRODUCT.md](PRODUCT.md).
 
 ## How listeners use it
 
@@ -42,6 +43,7 @@ Only searches wait for the 00:00 UTC reset.
 | Route | Purpose |
 | --- | --- |
 | `GET /` | Key entry page that builds the addon URL (runs in the browser) |
+| `GET /assets/fonts/<name>.woff2` | The pages' self-hosted display face (Archivo, SIL OFL 1.1) |
 | `GET /health` | Liveness |
 | `GET /<key>/manifest.json` | BitChord manifest (`search`, `stream`, quality picker) |
 | `GET /<key>/search?q=&quality=` | BitChord search |
@@ -164,7 +166,9 @@ Go 1.22+, no third-party modules.
 ```
 cmd/addon/main.go             server entry: PORT, timeouts, graceful shutdown, -healthcheck
 internal/addon/addon.go       routes, Muzo calls, search cache, open-CDN fallback
-internal/addon/web/index.html landing page (embedded into the binary)
+internal/addon/web/index.html BitChord landing page (embedded into the binary)
+internal/addon/web/melo.html  Melo landing page (same design system, own colours)
+internal/addon/web/fonts/     self-hosted Archivo subsets + OFL licence, served from /assets/fonts/
 internal/addon/addon_test.go  tests with a fake Muzo upstream
 ```
 
