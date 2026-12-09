@@ -223,9 +223,21 @@
     .stamp { width: 6rem; height: 6rem; top: calc(var(--s4) * -1); right: var(--s3); }
     .back, footer { padding-left: var(--s4); padding-right: var(--s4); }
   }
+  /* Connect: sign in with Muzo Data and the key writes itself onto the label. */
+  .connect { margin: var(--s2) 0 var(--s4); }
+  .connect-btn {
+    display: flex; align-items: center; justify-content: center; width: 100%; min-height: 52px; padding: 0 var(--s4);
+    border: 2px solid var(--ink); background: transparent; color: var(--ink); border-radius: 0; cursor: pointer;
+    font: 700 var(--t-step)/1 var(--display); letter-spacing: -0.01em;
+    transition: background-color 160ms var(--ease), color 160ms var(--ease);
+  }
+  .connect-btn:hover:not([aria-busy="true"]) { background: var(--ink); color: var(--label); }
+  .connect-btn[aria-busy="true"] { cursor: progress; color: var(--ink-dim); border-style: dashed; }
+  .or { display: flex; align-items: center; gap: var(--s3); margin: var(--s4) 0 0; font-size: var(--t-cell); font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-dim); }
+  .or::before, .or::after { content: ""; flex: 1; border-top: var(--rule); }
   @media (prefers-reduced-motion: reduce) {
     .stamp-on { animation: none; }
-    .gauge-fill, .tab, .peek { transition: none; }
+    .gauge-fill, .tab, .peek, .connect-btn { transition: none; }
   }
 </style>
 </head>
@@ -262,6 +274,12 @@
       </div>
 
       <div class="cell">
+        <div class="connect">
+          <button class="connect-btn" id="connect" type="button">Connect to Muzo Data</button>
+          <p class="note">One click: sign in with Muzo Data and your key fills itself in. New here? An account is made from your name and verified email.</p>
+          <p class="say" id="connect-say" role="status" aria-live="polite"></p>
+          <p class="or">or paste your key</p>
+        </div>
         <label class="cap" for="key">Title &mdash; your Muzo Data API key</label>
         <div class="write" id="write">
           <input id="key" name="key" type="password" inputmode="text" autocomplete="off" autocapitalize="off"
@@ -416,6 +434,119 @@
       checkBtn.textContent = "Check key and quota";
     }
   });
+
+  /* Connect to Muzo Data: one-click key. PKCE in the page, so the server holds no secret.
+     Popup first; if the browser blocks it, a full redirect back to this page. */
+  const MUZO = "https://data.kouzu.in";
+  const APP = "BitChord add-on (Muzo Data)";
+  const connectBtn = $("connect"), connectSay = $("connect-say");
+  const mem = {};
+  const store = {
+    get(k) { try { return sessionStorage.getItem(k); } catch { return mem[k] ?? null; } },
+    set(k, v) { try { sessionStorage.setItem(k, v); } catch { mem[k] = v; } },
+    del(k) { try { sessionStorage.removeItem(k); } catch { delete mem[k]; } },
+  };
+  const b64u = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf)))
+    .replaceAll("+", "-").replaceAll("/", "_").replace(/=+$/, "");
+  const rand = () => b64u(crypto.getRandomValues(new Uint8Array(32)));
+  let next = null, pending = null;
+
+  // Prepared ahead so the click opens the popup without awaiting (popup blockers).
+  async function prepare() {
+    next = null;
+    if (!window.crypto || !crypto.subtle) return;
+    const state = rand(), verifier = rand();
+    const challenge = b64u(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifier)));
+    next = { state, verifier, challenge, redirect: location.origin + location.pathname };
+  }
+
+  function connectBusy(on) {
+    if (on) connectBtn.setAttribute("aria-busy", "true"); else connectBtn.removeAttribute("aria-busy");
+    connectBtn.textContent = on ? "Waiting for Muzo Data…" : "Connect to Muzo Data";
+  }
+
+  async function swap(code, p) {
+    connectBusy(true);
+    try {
+      const r = await fetch(MUZO + "/api/connect/token", {
+        method: "POST", headers: { "Content-Type": "application/json" }, referrerPolicy: "no-referrer",
+        body: JSON.stringify({ code, redirect_uri: p.redirect, code_verifier: p.verifier }),
+      });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok || !d.apiKey) throw new Error(d.error_description || d.error || ("Muzo Data answered " + r.status + "."));
+      keyEl.value = d.apiKey;
+      keyEl.dispatchEvent(new Event("input"));
+      const who = d.user && d.user.name ? " as " + d.user.name : "";
+      say(connectSay, "Connected" + who + ". Your key is on the label and the URL is ready to copy.", "ok");
+    } catch (err) {
+      say(connectSay, (err && err.message) || "Sign-in did not finish. Try again.", "bad");
+    } finally {
+      connectBusy(false);
+      pending = null;
+      prepare();
+    }
+  }
+
+  connectBtn.addEventListener("click", () => {
+    if (connectBtn.getAttribute("aria-busy") === "true" && pending) return;
+    if (!next) {
+      say(connectSay, "This browser can’t sign in securely here. Paste your key instead.", "bad");
+      return;
+    }
+    say(connectSay, "");
+    pending = next;
+    const q = new URLSearchParams({
+      app: APP, state: pending.state, redirect_uri: pending.redirect,
+      code_challenge: pending.challenge, code_challenge_method: "S256", mode: "popup",
+    });
+    const w = 500, h = 680;
+    const left = window.screenX + (window.outerWidth - w) / 2, top = window.screenY + (window.outerHeight - h) / 2;
+    const win = window.open(MUZO + "/api/connect/authorize?" + q, "muzo_connect", "width=" + w + ",height=" + h + ",left=" + left + ",top=" + top);
+    if (win) { connectBusy(true); return; }
+    q.delete("mode");
+    store.set("muzo_connect", JSON.stringify(pending));
+    location.href = MUZO + "/api/connect/authorize?" + q;
+  });
+
+  window.addEventListener("message", (e) => {
+    if (e.origin !== MUZO && e.origin !== location.origin) return;
+    const d = e.data;
+    if (!d || d.type !== "MUZO_CONNECT" || !pending || d.state !== pending.state) return;
+    if (d.error) {
+      pending = null;
+      connectBusy(false);
+      say(connectSay, d.error_description || "Sign-in did not finish. Try again.", "bad");
+      prepare();
+      return;
+    }
+    swap(d.code, pending);
+  });
+
+  // Back from a redirect sign-in (or this page opened inside the popup).
+  (() => {
+    const p = new URLSearchParams(location.search);
+    const code = p.get("code"), st = p.get("state"), err = p.get("error");
+    if (!st || (!code && !err)) return;
+    history.replaceState(null, "", location.pathname + location.hash);
+    let sameOpener = false;
+    try { sameOpener = !!window.opener && window.opener.location.origin === location.origin; } catch {}
+    if (sameOpener) {
+      window.opener.postMessage({ type: "MUZO_CONNECT", code, state: st, error: err, error_description: p.get("error_description") }, location.origin);
+      window.close();
+      return;
+    }
+    let saved = null;
+    try { saved = JSON.parse(store.get("muzo_connect") || "null"); } catch {}
+    store.del("muzo_connect");
+    if (!saved || saved.state !== st) {
+      say(connectSay, "That sign-in link didn’t match this page. Press Connect to try again.", "bad");
+      return;
+    }
+    if (err) { say(connectSay, p.get("error_description") || "Sign-in did not finish. Try again.", "bad"); return; }
+    pending = saved;
+    swap(code, saved);
+  })();
+  prepare();
 
   render();
 })();
