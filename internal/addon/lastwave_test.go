@@ -14,17 +14,17 @@ func TestFrontendLastwaveByHost(t *testing.T) {
 	s.MeloHosts = ParseHosts("melo.example.com")
 	s.LastwaveHosts = ParseHosts(" LastWave.Example.com , www.lastwave.example.com.")
 	for _, host := range []string{"lastwave.example.com", "LASTWAVE.example.com:443", "www.lastwave.example.com"} {
-		if w := landing(t, s, host, nil); !bytes.Equal(w.Body.Bytes(), lastwaveHTML) {
+		if w := landing(t, s, host, nil); !samePage(w.Body.Bytes(), lastwaveHTML) {
 			t.Fatalf("%s: want LastWave page", host)
 		}
 	}
-	if w := landing(t, s, "melo.example.com", nil); !bytes.Equal(w.Body.Bytes(), meloHTML) {
+	if w := landing(t, s, "melo.example.com", nil); !samePage(w.Body.Bytes(), meloHTML) {
 		t.Fatal("Melo host must keep the Melo page")
 	}
-	if w := landing(t, s, "addon.example.com", nil); !bytes.Equal(w.Body.Bytes(), landingHTML) {
+	if w := landing(t, s, "addon.example.com", nil); !samePage(w.Body.Bytes(), landingHTML) {
 		t.Fatal("other host must keep the BitChord page")
 	}
-	if w := landing(t, s, "127.0.0.1:8787", map[string]string{"X-Forwarded-Host": "lastwave.example.com"}); !bytes.Equal(w.Body.Bytes(), lastwaveHTML) {
+	if w := landing(t, s, "127.0.0.1:8787", map[string]string{"X-Forwarded-Host": "lastwave.example.com"}); !samePage(w.Body.Bytes(), lastwaveHTML) {
 		t.Fatal("X-Forwarded-Host should select LastWave")
 	}
 }
@@ -34,7 +34,7 @@ func TestFrontendLastwaveByHeader(t *testing.T) {
 	s.MeloHosts = ParseHosts("")
 	s.LastwaveHosts = ParseHosts("")
 	for _, v := range []string{"lastwave", " LastWave "} {
-		if w := landing(t, s, "127.0.0.1:8787", map[string]string{FrontendHeader: v}); !bytes.Equal(w.Body.Bytes(), lastwaveHTML) {
+		if w := landing(t, s, "127.0.0.1:8787", map[string]string{FrontendHeader: v}); !samePage(w.Body.Bytes(), lastwaveHTML) {
 			t.Fatalf("X-Addon-Frontend: %q should select LastWave", v)
 		}
 	}

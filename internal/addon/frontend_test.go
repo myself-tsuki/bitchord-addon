@@ -24,7 +24,7 @@ func TestFrontendDefaultsToBitChord(t *testing.T) {
 	s := New()
 	s.MeloHosts = ParseHosts("")
 	w := landing(t, s, "addon.example.com", nil)
-	if w.Code != 200 || !bytes.Equal(w.Body.Bytes(), landingHTML) {
+	if w.Code != 200 || !samePage(w.Body.Bytes(), landingHTML) {
 		t.Fatalf("want BitChord page, got %d", w.Code)
 	}
 }
@@ -33,14 +33,14 @@ func TestFrontendMeloByHost(t *testing.T) {
 	s := New()
 	s.MeloHosts = ParseHosts(" Melo.Example.com , www.melo.example.com.")
 	for _, host := range []string{"melo.example.com", "MELO.example.com:443", "www.melo.example.com"} {
-		if w := landing(t, s, host, nil); !bytes.Equal(w.Body.Bytes(), meloHTML) {
+		if w := landing(t, s, host, nil); !samePage(w.Body.Bytes(), meloHTML) {
 			t.Fatalf("%s: want Melo page", host)
 		}
 	}
-	if w := landing(t, s, "addon.example.com", nil); !bytes.Equal(w.Body.Bytes(), landingHTML) {
+	if w := landing(t, s, "addon.example.com", nil); !samePage(w.Body.Bytes(), landingHTML) {
 		t.Fatal("other host must keep the BitChord page")
 	}
-	if w := landing(t, s, "127.0.0.1:8787", map[string]string{"X-Forwarded-Host": "melo.example.com"}); !bytes.Equal(w.Body.Bytes(), meloHTML) {
+	if w := landing(t, s, "127.0.0.1:8787", map[string]string{"X-Forwarded-Host": "melo.example.com"}); !samePage(w.Body.Bytes(), meloHTML) {
 		t.Fatal("X-Forwarded-Host should select Melo")
 	}
 }
@@ -49,7 +49,7 @@ func TestFrontendMeloByHeader(t *testing.T) {
 	s := New()
 	s.MeloHosts = ParseHosts("")
 	w := landing(t, s, "127.0.0.1:8787", map[string]string{FrontendHeader: "melo"})
-	if !bytes.Equal(w.Body.Bytes(), meloHTML) {
+	if !samePage(w.Body.Bytes(), meloHTML) {
 		t.Fatal("X-Addon-Frontend: melo should select Melo")
 	}
 	if v := w.Header().Get("Vary"); v == "" {

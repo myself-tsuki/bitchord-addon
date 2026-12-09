@@ -861,7 +861,16 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		case "lastwave":
 			page = lastwaveHTML
 		}
-		_, _ = w.Write(page)
+		h.Set("Vary", "Host, X-Forwarded-Host, X-Forwarded-Proto, "+FrontendHeader)
+		_, _ = w.Write(renderPage(page, requestOrigin(r)))
+		return
+	}
+	if len(parts) == 1 && parts[0] == "robots.txt" {
+		serveRobots(w, r)
+		return
+	}
+	if len(parts) == 1 && parts[0] == "sitemap.xml" {
+		serveSitemap(w, r)
 		return
 	}
 	if len(parts) == 1 && parts[0] == "health" {
