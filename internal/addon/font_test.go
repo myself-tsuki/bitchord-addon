@@ -60,7 +60,7 @@ func TestPagesReferenceServedFonts(t *testing.T) {
 	for _, page := range []struct {
 		name string
 		body []byte
-	}{{"index.html", landingHTML}, {"melo.html", meloHTML}} {
+	}{{"index.html", landingHTML}, {"melo.html", meloHTML}, {"lastwave.html", lastwaveHTML}} {
 		for name := range fontAssets {
 			if !bytes.Contains(page.body, []byte("url(\"assets/fonts/"+name+"\")")) {
 				t.Fatalf("%s does not load assets/fonts/%s relatively", page.name, name)

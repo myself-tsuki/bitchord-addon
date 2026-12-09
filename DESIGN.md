@@ -24,6 +24,14 @@ Melo — magnetic-oxide board:
 - `--ink` #15170f, `--ink-dim` #52564a
 - `--leader` #3fae71 (accent), `--stamp` #b3121f, `--ok` #1c5c38
 
+LastWave — deep-teal board (colours from the LastWave logo, lastwave.app):
+- `--carton` #012226, `--carton-deep` #01191c, `--carton-edge` #000f11
+- `--on-carton` #eef6f2, `--on-carton-dim` #a9c3bf
+- `--label` #f3f5ec, `--label-cell` #e6eadb, `--label-rule` #c2c7b6
+- `--ink` #0d1a17, `--ink-dim` #4c5a55
+- `--leader` #c6f100 (LastWave lime; also the copy-button text on the teal), `--stamp` #b3121f, `--ok` #1c5c38
+- The LastWave logo (lime disc, four teal bars) is inlined as the spine mark and as a data-URI favicon.
+
 Every text pair is at least 4.5:1, placeholders included (#5d5f52 / #5b5f52 on the label).
 
 ## Type

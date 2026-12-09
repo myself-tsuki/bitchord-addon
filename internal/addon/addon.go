@@ -82,6 +82,12 @@ var landingHTML []byte
 //go:embed web/melo.html
 var meloHTML []byte
 
+// lastwaveHTML is the same key-entry page branded for the LastWave app
+// (lastwave.app). Every addon route behaves identically on its domain too.
+//
+//go:embed web/lastwave.html
+var lastwaveHTML []byte
+
 // fontFS holds the self-hosted display face (Archivo, SIL OFL 1.1; see
 // web/fonts/OFL.txt) served from /assets/fonts/. Both landing pages are
 // embedded single files with no asset pipeline, so the binary serves the
@@ -111,6 +117,10 @@ type Server struct {
 	// New fills it from the comma-separated MELO_HOSTS env var.
 	MeloHosts map[string]bool
 
+	// LastwaveHosts are hostnames that get the LastWave page.
+	// New fills it from the comma-separated LASTWAVE_HOSTS env var.
+	LastwaveHosts map[string]bool
+
 	cache *ttlCache
 	bg    sync.WaitGroup
 }
@@ -118,12 +128,13 @@ type Server struct {
 // New returns a Server with production defaults.
 func New() *Server {
 	return &Server{
-		API:       DefaultAPI,
-		Client:    &http.Client{Timeout: 15 * time.Second},
-		Nodes:     OpenCDNNodes,
-		Now:       time.Now,
-		MeloHosts: ParseHosts(os.Getenv("MELO_HOSTS")),
-		cache:     newTTLCache(500, 10*time.Minute),
+		API:           DefaultAPI,
+		Client:        &http.Client{Timeout: 15 * time.Second},
+		Nodes:         OpenCDNNodes,
+		Now:           time.Now,
+		MeloHosts:     ParseHosts(os.Getenv("MELO_HOSTS")),
+		LastwaveHosts: ParseHosts(os.Getenv("LASTWAVE_HOSTS")),
+		cache:         newTTLCache(500, 10*time.Minute),
 	}
 }
 
@@ -173,17 +184,25 @@ func normalizeHost(h string) string {
 	return strings.TrimSuffix(h, ".")
 }
 
-// Frontend reports which landing page a request gets: "melo" or "bitchord".
+// Frontend reports which landing page a request gets: "melo", "lastwave"
+// or "bitchord".
 func (s *Server) Frontend(r *http.Request) string {
-	if strings.EqualFold(strings.TrimSpace(r.Header.Get(FrontendHeader)), "melo") {
+	switch strings.ToLower(strings.TrimSpace(r.Header.Get(FrontendHeader))) {
+	case "melo":
 		return "melo"
+	case "lastwave":
+		return "lastwave"
 	}
 	host := r.Host
 	if fh := r.Header.Get("X-Forwarded-Host"); fh != "" {
 		host = strings.Split(fh, ",")[0]
 	}
-	if s.MeloHosts[normalizeHost(host)] {
+	h := normalizeHost(host)
+	if s.MeloHosts[h] {
 		return "melo"
+	}
+	if s.LastwaveHosts[h] {
+		return "lastwave"
 	}
 	return "bitchord"
 }
@@ -249,6 +268,15 @@ func BuildMeloManifest() Manifest {
 	m := BuildManifest()
 	m.ID = "in.kouzu.muzo-data.melo"
 	m.Description = "Lossless FLAC and AAC from Muzo Data (data.kouzu.in) for Melo, using your own API key and quota."
+	return m
+}
+
+// BuildLastwaveManifest is the manifest served on the LastWave domain. Same
+// routes and quality picker; only the id and description differ.
+func BuildLastwaveManifest() Manifest {
+	m := BuildManifest()
+	m.ID = "in.kouzu.muzo-data.lastwave"
+	m.Description = "Lossless FLAC and AAC from Muzo Data (data.kouzu.in) for LastWave, using your own API key and quota."
 	return m
 }
 
@@ -827,8 +855,11 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		h.Set("Referrer-Policy", "no-referrer")
 		h.Set("Vary", "Host, X-Forwarded-Host, "+FrontendHeader)
 		page := landingHTML
-		if s.Frontend(r) == "melo" {
+		switch s.Frontend(r) {
+		case "melo":
 			page = meloHTML
+		case "lastwave":
+			page = lastwaveHTML
 		}
 		_, _ = w.Write(page)
 		return
@@ -851,8 +882,11 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	switch {
 	case len(rest) == 0 || (len(rest) == 1 && rest[0] == "manifest.json"):
 		m := BuildManifest()
-		if s.Frontend(r) == "melo" {
+		switch s.Frontend(r) {
+		case "melo":
 			m = BuildMeloManifest()
+		case "lastwave":
+			m = BuildLastwaveManifest()
 		}
 		writeJSON(w, 200, m, map[string]string{"Cache-Control": "public, max-age=600",
 			"Vary": "Host, X-Forwarded-Host, " + FrontendHeader})
