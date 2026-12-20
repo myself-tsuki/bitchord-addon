@@ -32,7 +32,7 @@ func TestFrontendBeatbossByHostAndHeader(t *testing.T) {
 }
 
 func TestBeatbossPageBranding(t *testing.T) {
-	for _, want := range []string{"<title>BeatBoss", "Add it in BeatBoss", "/manifest.json", "/usage", "#FF7A18"} {
+	for _, want := range []string{"<title>BeatBoss", "Add it in BeatBoss", "/manifest.json", "/usage", "#1db954", "assets/images/beatboss-logo.png"} {
 		if !bytes.Contains(beatbossHTML, []byte(want)) {
 			t.Fatalf("beatboss.html missing %q", want)
 		}

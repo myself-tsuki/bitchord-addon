@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer">
 <meta name="color-scheme" content="dark">
-<meta name="theme-color" content="#0d0b14">
+<meta name="theme-color" content="#0c0c0e">
 <title>BeatBoss &mdash; Muzo Data add-on</title>
 <meta name="description" content="Lossless FLAC and AAC in BeatBoss from Muzo Data, with catalog browsing, synced lyrics, and track resolution on your own API key and quota.">
 <meta name="robots" content="index, follow">
@@ -21,7 +21,7 @@
 <meta name="twitter:title" content="BeatBoss - Muzo Data add-on">
 <meta name="twitter:description" content="Lossless FLAC and AAC in BeatBoss from Muzo Data, with catalog browsing, synced lyrics, and track resolution on your own API key and quota.">
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebApplication", "name": "Muzo Data add-on for BeatBoss", "url": "__ORIGIN__/", "description": "Lossless FLAC and AAC in BeatBoss from Muzo Data, with catalog browsing, synced lyrics, and track resolution on your own API key and quota.", "applicationCategory": "MultimediaApplication", "operatingSystem": "Any", "inLanguage": "en", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}}</script>
-<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 108 108'%3E%3Crect width='108' height='108' rx='24' fill='%23FF7A18'/%3E%3Cpath fill='%230d0b14' d='M28 24h28c14 0 23 7 23 18 0 7-4 12-10 14 8 2 13 8 13 16 0 12-10 19-25 19H28V24zm16 26h11c6 0 10-3 10-7s-4-7-10-7H44v14zm0 29h13c7 0 11-3 11-8s-4-8-11-8H44v16z'/%3E%3C/svg%3E">
+<link rel="icon" type="image/png" href="assets/images/beatboss-logo.png">
 <style>
   /* Archivo, SIL OFL 1.1. Served from the binary (internal/addon/web/fonts). */
   @font-face {
@@ -36,186 +36,277 @@
   }
 
   :root {
-    --bg: #0d0b14;
-    --surface: #161322;
-    --surface-2: #100e1a;
-    --border: rgba(255, 255, 255, 0.09);
+    --bg: #0c0c0e;
+    --card: #151518;
+    --card-hover: #1b1b1f;
+    --border: rgba(255, 255, 255, 0.08);
     --border-strong: rgba(255, 255, 255, 0.16);
-    --text: #f5f2ed;
-    --text-dim: #aaa3b8;
-    --accent: #FF7A18;
-    --accent-hover: #ff903d;
-    --on-accent: #140b04;
-    --ok: #34d399;
+    --text: #f5f5f7;
+    --muted: #a1a1aa;
+    --green: #1db954;
+    --green-hover: #21cc5e;
+    --on-green: #06140a;
     --bad: #f87171;
-    --ok-bg: rgba(255, 122, 24, 0.12);
-    --display: "Archivo", "Helvetica Neue", Helvetica, system-ui, sans-serif;
+    --display: "Archivo", -apple-system, BlinkMacSystemFont, sans-serif;
     --mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
-    --ease: cubic-bezier(0.16, 0.84, 0.28, 1);
   }
 
-  *, *::before, *::after { box-sizing: border-box; }
-  html { background: var(--bg); color-scheme: dark; }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; background: var(--bg); color-scheme: dark; }
   body {
-    margin: 0;
     min-height: 100svh;
-    background: var(--bg);
+    background:
+      radial-gradient(ellipse 65% 42% at 68% 0%, rgba(29, 185, 84, 0.10), transparent 70%),
+      var(--bg);
     color: var(--text);
-    font: 15px/1.6 var(--display);
+    font-family: var(--display);
+    font-size: 15px;
+    line-height: 1.55;
     -webkit-font-smoothing: antialiased;
-    text-rendering: optimizeLegibility;
     display: flex;
     flex-direction: column;
   }
-  ::selection { background: var(--accent); color: var(--on-accent); }
-  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-  a { color: var(--text); text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--border-strong); transition: text-decoration-color 150ms var(--ease); }
-  a:hover { text-decoration-color: var(--accent); }
+  ::selection { background: var(--green); color: var(--on-green); }
+  :focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
+  a { color: inherit; text-decoration: none; }
 
-  .wrap { width: 100%; max-width: 1060px; margin: 0 auto; padding: 0 24px; }
+  .wrap { width: 100%; max-width: 1100px; margin: 0 auto; padding: 0 24px; }
 
-  .nav { padding: 24px 0; border-bottom: 1px solid var(--border); }
-  .nav-inner { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
-  .brand { display: inline-flex; align-items: center; gap: 12px; text-decoration: none; font-weight: 700; font-size: 16px; letter-spacing: -0.02em; }
-  .brand svg { width: 32px; height: 32px; flex: none; }
-  .brand-sep { color: var(--text-dim); font-weight: 400; }
-  .brand-sub { color: var(--text-dim); font-weight: 500; }
-  .nav-link { font-size: 13px; font-weight: 600; color: var(--text-dim); text-decoration: none; padding: 8px 12px; border: 1px solid var(--border); border-radius: 8px; transition: border-color 150ms var(--ease), color 150ms var(--ease); }
-  .nav-link:hover { color: var(--text); border-color: var(--border-strong); }
+  /* Sticky glass topbar matching beatboss.thevolecitor.qzz.io */
+  header.topbar {
+    position: sticky; top: 0; z-index: 50;
+    background: rgba(12, 12, 14, 0.82);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border-bottom: 1px solid var(--border);
+  }
+  .nav-inner {
+    max-width: 1100px; margin: 0 auto; padding: 16px 24px;
+    display: flex; align-items: center; justify-content: space-between; gap: 16px;
+  }
+  .logo {
+    display: inline-flex; align-items: center; gap: 10px;
+    font-size: 1.2rem; font-weight: 700; letter-spacing: -0.02em;
+  }
+  .logo img {
+    width: 30px; height: 30px; border-radius: 7px; object-fit: contain; background: #fff; padding: 2px;
+  }
+  .logo-tag {
+    color: var(--muted); font-size: 0.9rem; font-weight: 500;
+  }
+  .nav-links {
+    display: flex; align-items: center; gap: 22px; flex-wrap: wrap;
+  }
+  .nav-links a {
+    color: var(--muted); font-size: 0.92rem; font-weight: 500; transition: color 0.15s ease;
+  }
+  .nav-links a:hover { color: var(--text); }
+  .nav-cta {
+    background: var(--text); color: #0c0c0e !important;
+    padding: 7px 16px; border-radius: 999px;
+    font-weight: 600 !important; font-size: 0.88rem !important;
+  }
+  .nav-cta:hover { opacity: 0.92; }
 
-  main { flex: 1; padding: 56px 0 64px; }
-  .hero { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr); gap: 56px; align-items: start; }
-
-  .intro { padding-top: 12px; }
-  .badge {
+  /* Hero */
+  main { flex: 1; }
+  .hero {
+    padding: 58px 0 56px;
+    display: grid;
+    grid-template-columns: 1.02fr 0.98fr;
+    align-items: start;
+    gap: 48px;
+  }
+  .hero-copy { padding-top: 8px; }
+  .hero-pill {
     display: inline-flex; align-items: center; gap: 8px;
-    font-size: 12px; font-weight: 600; letter-spacing: 0.04em;
-    color: var(--accent); background: rgba(255, 122, 24, 0.1);
-    border: 1px solid rgba(255, 122, 24, 0.28);
-    padding: 5px 12px; border-radius: 999px; margin-bottom: 20px;
+    padding: 6px 14px; border-radius: 999px;
+    background: rgba(29, 185, 84, 0.12);
+    border: 1px solid rgba(29, 185, 84, 0.28);
+    color: #86efac;
+    font-size: 0.82rem; font-weight: 600;
+    margin-bottom: 18px;
   }
-  .badge::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
-  h1 { margin: 0 0 16px; font-size: clamp(2rem, 1.3rem + 2.4vw, 3.1rem); font-weight: 700; line-height: 1.06; letter-spacing: -0.03em; text-wrap: balance; }
-  h1 span { color: var(--accent); }
-  .lede { margin: 0 0 32px; max-width: 48ch; font-size: 16px; line-height: 1.65; color: var(--text-dim); text-wrap: pretty; }
+  .pill-dot {
+    width: 7px; height: 7px; border-radius: 50%;
+    background: var(--green); box-shadow: 0 0 10px var(--green);
+  }
+  .hero-copy h1 {
+    font-size: clamp(2.35rem, 4.6vw, 3.5rem);
+    font-weight: 700; line-height: 1.06; letter-spacing: -0.03em;
+    margin-bottom: 16px;
+  }
+  .hero-copy h1 span { color: var(--green); }
+  .hero-copy > p {
+    color: var(--muted); font-size: 1.05rem; max-width: 470px; margin-bottom: 28px;
+  }
+  .hero-copy > p a { color: var(--green); font-weight: 500; }
+  .hero-copy > p a:hover { text-decoration: underline; }
 
-  .specs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); border-top: 1px solid var(--border); border-left: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
-  .spec { padding: 16px 18px; border-right: 1px solid var(--border); border-bottom: 1px solid var(--border); background: var(--surface-2); }
-  .spec dt { margin: 0 0 4px; font-size: 12px; font-weight: 600; color: var(--text-dim); letter-spacing: 0.02em; }
-  .spec dd { margin: 0; font-size: 16px; font-weight: 700; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; }
-  .spec dd small { display: block; margin-top: 2px; font-size: 12.5px; font-weight: 400; color: var(--text-dim); }
-
-  .card {
-    background: var(--surface);
+  .spec-grid {
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px;
+    max-width: 460px;
+  }
+  .spec-card {
+    background: var(--card);
     border: 1px solid var(--border);
-    border-radius: 14px;
-    padding: 28px;
-    box-shadow: 0 24px 60px -30px rgba(0, 0, 0, 0.75);
+    border-radius: 12px;
+    padding: 14px 16px;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
   }
-  .card-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 20px; }
-  .card-title { margin: 0; font-size: 16px; font-weight: 700; letter-spacing: -0.01em; }
-  .status-pill { font-size: 12px; font-weight: 600; padding: 3px 10px; border-radius: 999px; color: var(--accent); background: var(--ok-bg); border: 1px solid rgba(255, 122, 24, 0.3); }
+  .spec-card dt { font-size: 0.78rem; font-weight: 600; color: var(--muted); margin-bottom: 2px; }
+  .spec-card dd { font-size: 1rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .spec-card dd small { display: block; font-size: 0.8rem; font-weight: 400; color: var(--muted); margin-top: 2px; }
+
+  /* Interactive Setup Card */
+  .stage-wrap { position: relative; }
+  .stage-glow {
+    position: absolute; inset: 12% 8%;
+    background: radial-gradient(circle, rgba(29, 185, 84, 0.16), transparent 68%);
+    filter: blur(44px); pointer-events: none; z-index: 0;
+  }
+  .setup-card {
+    position: relative; z-index: 1;
+    background: var(--card);
+    border: 1px solid rgba(255, 255, 255, 0.11);
+    border-radius: 16px;
+    padding: 26px;
+    box-shadow: 0 28px 60px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  }
+  .card-head {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    margin-bottom: 18px;
+  }
+  .card-title { font-size: 1.05rem; font-weight: 700; letter-spacing: -0.01em; }
+  .status-pill {
+    font-size: 0.76rem; font-weight: 600; padding: 3px 10px; border-radius: 999px;
+    color: #86efac; background: rgba(29, 185, 84, 0.12); border: 1px solid rgba(29, 185, 84, 0.28);
+  }
   .status-pill[hidden] { display: none; }
 
-  .connect-btn {
-    width: 100%; min-height: 46px; padding: 0 18px;
-    border: 0; border-radius: 9px; cursor: pointer;
-    background: var(--accent); color: var(--on-accent);
-    font: 700 14.5px/1 var(--display); letter-spacing: -0.01em;
-    transition: background-color 150ms var(--ease);
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    padding: 11px 18px; border-radius: 10px;
+    font-family: inherit; font-size: 0.94rem; font-weight: 600;
+    cursor: pointer; border: 1px solid var(--border);
+    background: var(--card-hover); color: var(--text);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+    transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
   }
-  .connect-btn:hover:not([aria-busy="true"]) { background: var(--accent-hover); }
-  .connect-btn[aria-busy="true"] { opacity: 0.7; cursor: progress; }
+  .btn:hover:not(:disabled) {
+    background: #222228; border-color: var(--border-strong); transform: translateY(-1px);
+  }
+  .btn.primary {
+    background: var(--green); color: var(--on-green); border-color: var(--green);
+  }
+  .btn.primary:hover:not(:disabled) { background: var(--green-hover); border-color: var(--green-hover); }
+  .btn.full { width: 100%; min-height: 46px; }
+  .btn[aria-busy="true"] { opacity: 0.72; cursor: progress; }
+  .btn:disabled { background: #111114; color: #63636e; border-color: var(--border); cursor: not-allowed; transform: none; }
 
-  .hint { margin: 10px 0 0; font-size: 12.5px; line-height: 1.5; color: var(--text-dim); }
-  .divider { display: flex; align-items: center; gap: 12px; margin: 20px 0; font-size: 12px; font-weight: 600; color: var(--text-dim); text-transform: uppercase; letter-spacing: 0.08em; }
+  .hint { margin-top: 8px; font-size: 0.82rem; color: var(--muted); line-height: 1.48; }
+  .hint a { color: var(--green); font-weight: 500; }
+  .hint a:hover { text-decoration: underline; }
+
+  .divider {
+    display: flex; align-items: center; gap: 12px; margin: 18px 0;
+    font-size: 0.74rem; font-weight: 600; color: var(--muted);
+    text-transform: uppercase; letter-spacing: 0.08em;
+  }
   .divider::before, .divider::after { content: ""; flex: 1; height: 1px; background: var(--border); }
 
-  .field-label { display: flex; align-items: center; justify-content: space-between; font-size: 13px; font-weight: 600; margin-bottom: 8px; }
+  .field-label { display: block; font-size: 0.85rem; font-weight: 600; margin-bottom: 8px; }
   .input-row { display: flex; gap: 8px; }
   .input-row input {
     flex: 1; min-width: 0; height: 44px; padding: 0 12px;
-    background: var(--surface-2); color: var(--text);
-    border: 1px solid var(--border-strong); border-radius: 9px;
-    font: 500 13.5px/1 var(--mono);
-    transition: border-color 150ms var(--ease);
+    background: #0c0c0e; color: var(--text);
+    border: 1px solid var(--border-strong); border-radius: 10px;
+    font: 500 0.86rem/1 var(--mono);
+    transition: border-color 0.15s ease;
   }
-  .input-row input::placeholder { color: #6c647a; }
-  .input-row input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(255, 122, 24, 0.16); }
+  .input-row input::placeholder { color: #5c5c66; }
+  .input-row input:focus { outline: none; border-color: var(--green); box-shadow: 0 0 0 3px rgba(29, 185, 84, 0.16); }
   .input-row[data-state="bad"] input { border-color: var(--bad); }
 
-  .btn-ghost {
-    flex: none; height: 44px; padding: 0 14px;
-    background: transparent; color: var(--text);
-    border: 1px solid var(--border-strong); border-radius: 9px;
-    font: 600 13px/1 var(--display); cursor: pointer;
-    transition: background-color 150ms var(--ease), border-color 150ms var(--ease);
-  }
-  .btn-ghost:hover { background: rgba(255, 255, 255, 0.05); }
-
-  .say { margin: 8px 0 0; font-size: 13px; font-weight: 500; line-height: 1.45; }
+  .say { margin-top: 8px; font-size: 0.84rem; font-weight: 500; line-height: 1.45; }
   .say:empty { display: none; }
-  .say[data-tone="ok"] { color: var(--ok); }
+  .say[data-tone="ok"] { color: #86efac; }
   .say[data-tone="bad"] { color: var(--bad); }
 
   .check-btn {
-    display: inline-flex; align-items: center; margin-top: 12px; padding: 0; border: 0; background: none;
-    color: var(--accent); font: 600 13px/1 var(--display); cursor: pointer;
-    text-decoration: underline; text-underline-offset: 3px;
+    display: inline-flex; align-items: center; margin-top: 12px;
+    padding: 0; border: 0; background: none;
+    color: var(--green); font-family: inherit; font-size: 0.85rem; font-weight: 600;
+    cursor: pointer; text-decoration: underline; text-underline-offset: 3px;
   }
-  .check-btn:hover { color: var(--accent-hover); }
-  .check-btn[aria-busy="true"] { color: var(--text-dim); cursor: progress; }
+  .check-btn:hover { color: var(--green-hover); }
+  .check-btn[aria-busy="true"] { color: var(--muted); cursor: progress; }
 
   .gauge { margin-top: 12px; }
   .gauge[hidden] { display: none; }
-  .gauge-track { height: 6px; background: var(--surface-2); border-radius: 999px; overflow: hidden; border: 1px solid var(--border); }
-  .gauge-fill { height: 100%; width: 0; background: var(--accent); border-radius: 999px; transition: width 320ms var(--ease); }
-  .gauge-read { display: flex; justify-content: space-between; gap: 12px; margin-top: 6px; font-size: 12px; color: var(--text-dim); font-variant-numeric: tabular-nums; }
+  .gauge-track { height: 6px; background: #0c0c0e; border-radius: 999px; overflow: hidden; border: 1px solid var(--border); }
+  .gauge-fill { height: 100%; width: 0; background: var(--green); border-radius: 999px; transition: width 0.3s ease; }
+  .gauge-read { display: flex; justify-content: space-between; gap: 12px; margin-top: 6px; font-size: 0.78rem; color: var(--muted); font-variant-numeric: tabular-nums; }
 
-  .url-section { margin-top: 22px; padding-top: 20px; border-top: 1px solid var(--border); }
+  .url-section { margin-top: 20px; padding-top: 18px; border-top: 1px solid var(--border); }
   .out {
     display: block; padding: 12px 14px; min-height: 46px;
-    background: var(--surface-2); border: 1px solid var(--border); border-radius: 9px;
-    font: 500 12.5px/1.5 var(--mono); word-break: break-all; color: var(--text);
+    background: #0c0c0e; border: 1px solid var(--border); border-radius: 10px;
+    font: 500 0.82rem/1.5 var(--mono); word-break: break-all; color: var(--text);
   }
-  .out[data-empty="true"] { font-family: var(--display); font-size: 13.5px; color: var(--text-dim); }
+  .out[data-empty="true"] { font-family: var(--display); font-size: 0.88rem; color: var(--muted); }
+  .url-section .btn { margin-top: 10px; }
 
-  .copy-btn {
-    width: 100%; min-height: 46px; margin-top: 10px; padding: 0 18px;
-    border: 1px solid var(--border-strong); border-radius: 9px; cursor: pointer;
-    background: var(--text); color: var(--bg);
-    font: 700 14.5px/1 var(--display); letter-spacing: -0.01em;
-    transition: opacity 150ms var(--ease);
+  /* Sections matching beatboss.thevolecitor.qzz.io */
+  .section { padding: 48px 0 64px; border-top: 1px solid var(--border); }
+  .section h2 { font-size: 1.7rem; font-weight: 700; letter-spacing: -0.02em; margin-bottom: 6px; }
+  .lead { color: var(--muted); font-size: 0.98rem; margin-bottom: 24px; }
+
+  .features-grid {
+    display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px;
+    list-style: none; counter-reset: s;
   }
-  .copy-btn:hover:not(:disabled) { opacity: 0.92; }
-  .copy-btn:disabled { background: var(--surface-2); color: #6c647a; border-color: var(--border); cursor: not-allowed; }
-
-  .steps { margin-top: 56px; padding-top: 40px; border-top: 1px solid var(--border); }
-  .steps h2 { margin: 0 0 24px; font-size: 18px; font-weight: 700; letter-spacing: -0.02em; }
-  .step-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; list-style: none; margin: 0; padding: 0; counter-reset: s; }
-  .step-grid li {
-    counter-increment: s; padding: 20px; background: var(--surface);
-    border: 1px solid var(--border); border-radius: 12px;
+  .feat-card {
+    counter-increment: s;
+    background: var(--card); border: 1px solid var(--border); border-radius: 14px;
+    padding: 20px;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+    transition: border-color 0.15s ease, transform 0.15s ease;
   }
-  .step-grid li::before {
-    content: counter(s); display: inline-grid; place-items: center;
-    width: 26px; height: 26px; border-radius: 8px; margin-bottom: 12px;
-    font-size: 12.5px; font-weight: 700; color: var(--accent);
-    background: rgba(255, 122, 24, 0.12); border: 1px solid rgba(255, 122, 24, 0.25);
+  .feat-card:hover { border-color: rgba(29, 185, 84, 0.32); transform: translateY(-2px); }
+  .feat-num {
+    display: inline-grid; place-items: center;
+    width: 28px; height: 28px; border-radius: 8px; margin-bottom: 12px;
+    font-size: 0.82rem; font-weight: 700;
+    color: var(--green); background: rgba(29, 185, 84, 0.12);
+    border: 1px solid rgba(29, 185, 84, 0.28);
   }
-  .step-grid strong { display: block; font-size: 14.5px; margin-bottom: 6px; }
-  .step-grid p { margin: 0; font-size: 13.5px; line-height: 1.55; color: var(--text-dim); }
+  .feat-card h3 { font-size: 1.02rem; font-weight: 600; margin-bottom: 6px; }
+  .feat-card p { font-size: 0.9rem; color: var(--muted); line-height: 1.5; }
 
-  footer { padding: 28px 0 40px; border-top: 1px solid var(--border); }
-  .foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px 24px; font-size: 13px; color: var(--text-dim); }
-  .foot p { margin: 0; }
+  /* Footer */
+  footer {
+    border-top: 1px solid var(--border);
+    padding: 28px 0 36px;
+    color: var(--muted);
+    font-size: 0.86rem;
+  }
+  .foot-inner {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px;
+  }
+  .links-row { display: flex; flex-wrap: wrap; gap: 18px; }
+  .links-row a:hover { color: var(--text); }
+  .disclaimer { margin-top: 10px; font-size: 0.8rem; color: #71717a; }
 
-  @media (max-width: 860px) {
-    main { padding: 36px 0 48px; }
-    .hero { grid-template-columns: minmax(0, 1fr); gap: 32px; }
-    .intro { padding-top: 0; }
-    .step-grid { grid-template-columns: minmax(0, 1fr); gap: 12px; }
-    .card { padding: 22px; }
+  @media (max-width: 900px) {
+    .hero { grid-template-columns: 1fr; padding: 36px 0 44px; gap: 32px; }
+    .spec-grid { max-width: 100%; }
+    .features-grid { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 620px) {
+    .nav-inner { flex-direction: column; gap: 12px; }
+    .nav-links { justify-content: center; gap: 14px; }
+    .setup-card { padding: 20px; }
   }
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { transition: none !important; animation: none !important; }
@@ -223,93 +314,109 @@
 </style>
 </head>
 <body>
-<header class="nav">
-  <div class="wrap nav-inner">
-    <span class="brand">
-      <svg viewBox="0 0 108 108" role="img" aria-label="BeatBoss" fill="none">
-        <rect width="108" height="108" rx="24" fill="#FF7A18"/>
-        <path fill="#0d0b14" d="M28 24h28c14 0 23 7 23 18 0 7-4 12-10 14 8 2 13 8 13 16 0 12-10 19-25 19H28V24zm16 26h11c6 0 10-3 10-7s-4-7-10-7H44v14zm0 29h13c7 0 11-3 11-8s-4-8-11-8H44v16z"/>
-      </svg>
-      <span>BeatBoss <span class="brand-sep">/</span> <span class="brand-sub">Muzo Data</span></span>
-    </span>
-    <a class="nav-link" href="https://data.kouzu.in/console" rel="noreferrer">Muzo Console</a>
+<header class="topbar">
+  <div class="nav-inner">
+    <a href="/" class="logo">
+      <img src="assets/images/beatboss-logo.png" alt="BeatBoss">
+      BeatBoss <span class="logo-tag">/ Muzo Data</span>
+    </a>
+    <nav class="nav-links">
+      <a href="#setup">Setup</a>
+      <a href="https://beatboss.thevolecitor.qzz.io/" target="_blank" rel="noopener noreferrer">BeatBoss</a>
+      <a href="https://data.kouzu.in/console" target="_blank" rel="noopener noreferrer">Console</a>
+      <a href="#get-url" class="nav-cta">Get URL</a>
+    </nav>
   </div>
 </header>
 
 <main class="wrap">
-  <div class="hero">
-    <section class="intro">
-      <div class="badge">Full BeatBoss spec</div>
-      <h1>Your key, your quota, <span>lossless in BeatBoss</span>.</h1>
-      <p class="lede">This add-on brings search, catalog browsing, synced lyrics, and track resolution from <a href="https://data.kouzu.in" rel="noreferrer">Muzo Data</a> directly to BeatBoss. No audio passes through this server, and nothing about you is stored.</p>
-      <dl class="specs">
-        <div class="spec"><dt>Lossless</dt><dd>FLAC<small>Up to 24-bit source</small></dd></div>
-        <div class="spec"><dt>Fallback</dt><dd>AAC<small>256 kbps stream</small></dd></div>
-        <div class="spec"><dt>Resources</dt><dd>Full<small>Catalog, lyrics, resolve</small></dd></div>
-        <div class="spec"><dt>Per play</dt><dd>0.00<small>Playback is unmetered</small></dd></div>
+  <section class="hero">
+    <div class="hero-copy">
+      <div class="hero-pill"><span class="pill-dot"></span> Full BeatBoss Addon Spec</div>
+      <h1>Your Music.<br><span>Lossless in BeatBoss.</span></h1>
+      <p>Connect your <a href="https://data.kouzu.in" rel="noreferrer">Muzo Data</a> API key to get lossless FLAC &amp; AAC streaming, multi-type search, catalog browsing, synced lyrics, and track resolution directly inside BeatBoss.</p>
+      <dl class="spec-grid">
+        <div class="spec-card"><dt>Lossless</dt><dd>FLAC<small>Up to 24-bit source</small></dd></div>
+        <div class="spec-card"><dt>Fallback</dt><dd>AAC<small>256 kbps stream</small></dd></div>
+        <div class="spec-card"><dt>Endpoints</dt><dd>Full Spec<small>Catalog, lyrics, resolve</small></dd></div>
+        <div class="spec-card"><dt>Per play</dt><dd>0.00<small>Playback is unmetered</small></dd></div>
       </dl>
-    </section>
+    </div>
 
-    <form class="card" id="label" novalidate>
-      <div class="card-head">
-        <h2 class="card-title">Set up your add-on URL</h2>
-        <span class="status-pill" id="stamp" hidden>Ready</span>
-      </div>
+    <div class="stage-wrap" id="get-url">
+      <div class="stage-glow"></div>
+      <form class="setup-card" id="label" novalidate>
+        <div class="card-head">
+          <h2 class="card-title">Build your addon URL</h2>
+          <span class="status-pill" id="stamp" hidden>Ready</span>
+        </div>
 
-      <button class="connect-btn" id="connect" type="button">Connect to Muzo Data</button>
-      <p class="hint">One click: sign in with Muzo Data and your API key fills in automatically.</p>
-      <p class="say" id="connect-say" role="status" aria-live="polite"></p>
+        <button class="btn primary full" id="connect" type="button">Connect to Muzo Data</button>
+        <p class="hint">One click: sign in with Muzo Data and your API key fills in automatically.</p>
+        <p class="say" id="connect-say" role="status" aria-live="polite"></p>
 
-      <div class="divider">or paste key</div>
+        <div class="divider">or paste key</div>
 
-      <label class="field-label" for="key"><span>Muzo Data API key</span></label>
-      <div class="input-row" id="write">
-        <input id="key" name="key" type="password" inputmode="text" autocomplete="off" autocapitalize="off"
-               spellcheck="false" placeholder="muzo_live_&hellip;" aria-describedby="key-say key-note">
-        <button class="btn-ghost" id="peek" type="button" aria-pressed="false" aria-controls="key">Show</button>
-      </div>
-      <p class="say" id="key-say" aria-live="polite"></p>
-      <p class="hint" id="key-note">No key yet? Create one free in the <a href="https://data.kouzu.in/console" rel="noreferrer">Muzo Data console</a>. It is never stored on this server.</p>
+        <label class="field-label" for="key">Muzo Data API key</label>
+        <div class="input-row" id="write">
+          <input id="key" name="key" type="password" inputmode="text" autocomplete="off" autocapitalize="off"
+                 spellcheck="false" placeholder="muzo_live_&hellip;" aria-describedby="key-say key-note">
+          <button class="btn" id="peek" type="button" aria-pressed="false" aria-controls="key">Show</button>
+        </div>
+        <p class="say" id="key-say" aria-live="polite"></p>
+        <p class="hint" id="key-note">No key yet? Create one free in the <a href="https://data.kouzu.in/console" rel="noreferrer">Muzo Data console</a>. Nothing is saved on this server.</p>
 
-      <button class="check-btn" id="check" type="button">Check key and quota</button>
-      <p class="say" id="state" role="status" aria-live="polite"></p>
-      <div class="gauge" id="gauge" hidden>
-        <div class="gauge-track"><div class="gauge-fill" id="gauge-fill"></div></div>
-        <div class="gauge-read"><span id="gauge-left"></span><span id="gauge-tier"></span></div>
-      </div>
+        <button class="check-btn" id="check" type="button">Check key and quota</button>
+        <p class="say" id="state" role="status" aria-live="polite"></p>
+        <div class="gauge" id="gauge" hidden>
+          <div class="gauge-track"><div class="gauge-fill" id="gauge-fill"></div></div>
+          <div class="gauge-read"><span id="gauge-left"></span><span id="gauge-tier"></span></div>
+        </div>
 
-      <div class="url-section">
-        <span class="field-label" id="url-cap">Add-on URL for BeatBoss</span>
-        <output class="out" id="out" for="key" data-empty="true" aria-labelledby="url-cap">Enter your key above to generate your URL.</output>
-        <button class="copy-btn" id="copy" type="button" disabled>Copy add-on URL</button>
-        <p class="hint">Keep this URL private &mdash; it contains your API key. Roll the key in the console if it leaks.</p>
-      </div>
-    </form>
-  </div>
+        <div class="url-section">
+          <span class="field-label" id="url-cap">Addon URL for BeatBoss</span>
+          <output class="out" id="out" for="key" data-empty="true" aria-labelledby="url-cap">Enter your key above to generate your URL.</output>
+          <button class="btn primary full" id="copy" type="button" disabled>Copy add-on URL</button>
+          <p class="hint">Keep this URL private &mdash; it carries your API key. Roll the key in the console if it leaks.</p>
+        </div>
+      </form>
+    </div>
+  </section>
 
-  <section class="steps" aria-labelledby="add">
+  <section id="setup" class="section" aria-labelledby="add">
     <h2 id="add">Add it in BeatBoss</h2>
-    <ol class="step-grid">
-      <li>
-        <strong>Open Addons</strong>
-        <p>Open Addons in BeatBoss, add a new add-on from URL, and paste the URL you copied above.</p>
-      </li>
-      <li>
-        <strong>Choose audio quality</strong>
-        <p>Select Lossless (FLAC) or High (AAC) in the add-on&rsquo;s quality setting.</p>
-      </li>
-      <li>
-        <strong>Browse and play</strong>
-        <p>Browse the catalog, search tracks, albums, artists, and playlists, and stream lossless straight from the CDN.</p>
-      </li>
-    </ol>
+    <p class="lead">Three quick steps to stream lossless from Muzo Data.</p>
+    <div class="features-grid">
+      <div class="feat-card">
+        <span class="feat-num">1</span>
+        <h3>Open Addons</h3>
+        <p>Open BeatBoss Settings &rarr; Addons, add a new addon from URL, and paste the manifest URL you copied above.</p>
+      </div>
+      <div class="feat-card">
+        <span class="feat-num">2</span>
+        <h3>Pick audio quality</h3>
+        <p>Choose Lossless (FLAC) or High (AAC) under Muzo Data in your BeatBoss addon settings.</p>
+      </div>
+      <div class="feat-card">
+        <span class="feat-num">3</span>
+        <h3>Browse &amp; stream</h3>
+        <p>Explore the catalog, search tracks, albums, artists, and playlists, read synced lyrics, and stream straight from CDN.</p>
+      </div>
+    </div>
   </section>
 </main>
 
 <footer>
-  <div class="wrap foot">
-    <p>Audio plays straight from Muzo Data CDN. API requests resume at 00:00 UTC if your daily quota runs out.</p>
-    <p>Not affiliated with BeatBoss, Muzo Data, YouTube or Google.</p>
+  <div class="wrap">
+    <div class="foot-inner">
+      <p>Muzo Data addon for BeatBoss &mdash; direct CDN streaming.</p>
+      <div class="links-row">
+        <a href="https://beatboss.thevolecitor.qzz.io/" target="_blank" rel="noopener noreferrer">BeatBoss</a>
+        <a href="https://data.kouzu.in/console" target="_blank" rel="noopener noreferrer">Muzo Console</a>
+        <a href="https://github.com/TheVolecitor/BeatBoss" target="_blank" rel="noopener noreferrer">GitHub</a>
+      </div>
+    </div>
+    <p class="disclaimer">Audio streams directly from the Muzo Data CDN; this server stores nothing. Not affiliated with BeatBoss, Muzo Data, YouTube or Google.</p>
   </div>
 </footer>
 

@@ -107,6 +107,9 @@ var fontAssets = map[string]string{
 	"archivo-latin-ext.woff2": "web/fonts/archivo-latin-ext.woff2",
 }
 
+//go:embed web/images/beatboss-logo.png
+var beatbossLogoPNG []byte
+
 // FrontendHeader lets the reverse proxy choose the landing page per domain
 // (Nginx: proxy_set_header X-Addon-Frontend melo;).
 const FrontendHeader = "X-Addon-Frontend"
@@ -909,6 +912,18 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	if len(parts) == 3 && parts[0] == "assets" && parts[1] == "fonts" {
 		s.serveFont(w, r, parts[2])
+		return
+	}
+	if len(parts) == 3 && parts[0] == "assets" && parts[1] == "images" && parts[2] == "beatboss-logo.png" {
+		h := w.Header()
+		h.Set("Content-Type", "image/png")
+		h.Set("Cache-Control", "public, max-age=31536000, immutable")
+		h.Set("Content-Length", strconv.Itoa(len(beatbossLogoPNG)))
+		if r.Method == http.MethodHead {
+			w.WriteHeader(200)
+			return
+		}
+		_, _ = w.Write(beatbossLogoPNG)
 		return
 	}
 
