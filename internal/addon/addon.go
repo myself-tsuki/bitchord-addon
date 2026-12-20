@@ -88,6 +88,11 @@ var meloHTML []byte
 //go:embed web/lastwave.html
 var lastwaveHTML []byte
 
+// beatbossHTML is the same key-entry page branded for BeatBoss.
+//
+//go:embed web/beatboss.html
+var beatbossHTML []byte
+
 // fontFS holds the self-hosted display face (Archivo, SIL OFL 1.1; see
 // web/fonts/OFL.txt) served from /assets/fonts/. Both landing pages are
 // embedded single files with no asset pipeline, so the binary serves the
@@ -121,6 +126,10 @@ type Server struct {
 	// New fills it from the comma-separated LASTWAVE_HOSTS env var.
 	LastwaveHosts map[string]bool
 
+	// BeatbossHosts are hostnames that get the BeatBoss page.
+	// New fills it from the comma-separated BEATBOSS_HOSTS env var.
+	BeatbossHosts map[string]bool
+
 	cache *ttlCache
 	bg    sync.WaitGroup
 }
@@ -134,6 +143,7 @@ func New() *Server {
 		Now:           time.Now,
 		MeloHosts:     ParseHosts(os.Getenv("MELO_HOSTS")),
 		LastwaveHosts: ParseHosts(os.Getenv("LASTWAVE_HOSTS")),
+		BeatbossHosts: ParseHosts(os.Getenv("BEATBOSS_HOSTS")),
 		cache:         newTTLCache(500, 10*time.Minute),
 	}
 }
@@ -184,14 +194,16 @@ func normalizeHost(h string) string {
 	return strings.TrimSuffix(h, ".")
 }
 
-// Frontend reports which landing page a request gets: "melo", "lastwave"
-// or "bitchord".
+// Frontend reports which landing page a request gets: "melo", "lastwave",
+// "beatboss" or "bitchord".
 func (s *Server) Frontend(r *http.Request) string {
 	switch strings.ToLower(strings.TrimSpace(r.Header.Get(FrontendHeader))) {
 	case "melo":
 		return "melo"
 	case "lastwave":
 		return "lastwave"
+	case "beatboss":
+		return "beatboss"
 	}
 	host := r.Host
 	if fh := r.Header.Get("X-Forwarded-Host"); fh != "" {
@@ -203,6 +215,9 @@ func (s *Server) Frontend(r *http.Request) string {
 	}
 	if s.LastwaveHosts[h] {
 		return "lastwave"
+	}
+	if s.BeatbossHosts[h] {
+		return "beatboss"
 	}
 	return "bitchord"
 }
@@ -228,12 +243,14 @@ type setting struct {
 	Options []option `json:"options"`
 }
 
-// Manifest is the BitChord addon manifest.
+// Manifest is the BitChord/BeatBoss addon manifest.
 type Manifest struct {
 	ID                 string    `json:"id"`
 	Name               string    `json:"name"`
 	Version            string    `json:"version"`
 	Description        string    `json:"description"`
+	ContentType        string    `json:"contentType,omitempty"`
+	Types              []string  `json:"types,omitempty"`
 	Resources          []string  `json:"resources"`
 	AllowDownloads     int       `json:"allowDownloads"`
 	CheckValidLossless int       `json:"checkValidLossless"`
@@ -277,6 +294,17 @@ func BuildLastwaveManifest() Manifest {
 	m := BuildManifest()
 	m.ID = "in.kouzu.muzo-data.lastwave"
 	m.Description = "Lossless FLAC and AAC from Muzo Data (data.kouzu.in) for LastWave, using your own API key and quota."
+	return m
+}
+
+// BuildBeatbossManifest is the manifest served on the BeatBoss domain.
+func BuildBeatbossManifest() Manifest {
+	m := BuildManifest()
+	m.ID = "in.kouzu.muzo-data.beatboss"
+	m.Description = "Lossless FLAC and AAC from Muzo Data (data.kouzu.in) for BeatBoss, using your own API key and quota."
+	m.ContentType = "music"
+	m.Types = []string{"track", "album", "artist", "playlist"}
+	m.Resources = []string{"search", "stream", "catalog", "lyrics", "resolve"}
 	return m
 }
 
@@ -860,6 +888,8 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			page = meloHTML
 		case "lastwave":
 			page = lastwaveHTML
+		case "beatboss":
+			page = beatbossHTML
 		}
 		h.Set("Vary", "Host, X-Forwarded-Host, X-Forwarded-Proto, "+FrontendHeader)
 		_, _ = w.Write(renderPage(page, requestOrigin(r)))
@@ -896,11 +926,31 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			m = BuildMeloManifest()
 		case "lastwave":
 			m = BuildLastwaveManifest()
+		case "beatboss":
+			m = BuildBeatbossManifest()
 		}
 		writeJSON(w, 200, m, map[string]string{"Cache-Control": "public, max-age=600",
 			"Vary": "Host, X-Forwarded-Host, " + FrontendHeader})
 	case len(rest) == 1 && rest[0] == "search":
-		s.handleSearch(w, r, key)
+		if s.Frontend(r) == "beatboss" {
+			s.handleBeatbossSearch(w, r, key)
+		} else {
+			s.handleSearch(w, r, key)
+		}
+	case len(rest) == 1 && rest[0] == "resolve":
+		s.handleResolve(w, r, key)
+	case len(rest) == 1 && rest[0] == "resolve-isrc":
+		s.handleResolveISRC(w, r, key)
+	case len(rest) == 1 && rest[0] == "catalog":
+		s.handleCatalog(w, r, key)
+	case len(rest) == 2 && rest[0] == "album":
+		s.handleAlbum(w, r, key, rest[1])
+	case len(rest) == 2 && rest[0] == "artist":
+		s.handleArtist(w, r, key, rest[1])
+	case len(rest) == 2 && rest[0] == "playlist":
+		s.handlePlaylist(w, r, key, rest[1])
+	case len(rest) == 1 && rest[0] == "lyrics":
+		s.handleLyrics(w, r, key)
 	case len(rest) == 2 && rest[0] == "stream":
 		s.handleStream(w, r, key, rest[1])
 	case len(rest) == 1 && rest[0] == "usage":

@@ -29,11 +29,17 @@ func TestPagesHaveSEOMetadata(t *testing.T) {
 	pages := []struct {
 		name, host, app string
 		body            []byte
-	}{{"index.html", "addon.example.com", "BitChord", landingHTML}, {"melo.html", "melo.example.com", "Melo", meloHTML}, {"lastwave.html", "lastwave.example.com", "LastWave", lastwaveHTML}}
+	}{
+		{"index.html", "addon.example.com", "BitChord", landingHTML},
+		{"melo.html", "melo.example.com", "Melo", meloHTML},
+		{"lastwave.html", "lastwave.example.com", "LastWave", lastwaveHTML},
+		{"beatboss.html", "beatboss.example.com", "BeatBoss", beatbossHTML},
+	}
 	descs := map[string]bool{}
 	s := New()
 	s.MeloHosts = ParseHosts("melo.example.com")
 	s.LastwaveHosts = ParseHosts("lastwave.example.com")
+	s.BeatbossHosts = ParseHosts("beatboss.example.com")
 	descRe := regexp.MustCompile(`<meta name="description" content="([^"]+)">`)
 	for _, p := range pages {
 		if !bytes.Contains(p.body, []byte(`<html lang="en">`)) || !bytes.Contains(p.body, []byte(`name="viewport"`)) {
